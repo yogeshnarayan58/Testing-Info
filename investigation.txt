@@ -1,146 +1,223 @@
 INCOFORGETECH+yogesh.upadhyay@ENCOPDBANLT0828 UCRT64 ~/projects/disc-fe-omni-survey-mod/e2e (feature/localization-phase-2)
 $ npx playwright test tests/survey/start-from-scratch.spec.ts --project=chromium --workers=1
-◇ injected env (21) from .env // tip: ⌘ multiple files { path: ['.env.local', '.env'] }
+◇ injected env (21) from .env // tip: ⌘ custom filepath { path: '/custom/path/.env' }
 isLambdaTest = false
-◇ injected env (0) from .env // tip: ⌁ auth for agents [www.vestauth.com]
+◇ injected env (0) from .env // tip: ◈ encrypted .env [www.dotenvx.com]
 Starting global setup...
 Old authentication state deleted.
 Logging in to https://si.connect.nielseniq.io/reportexperience-dev/...
 No auth state found - login required
 Starting login process...
 Checking for Terms & Conditions page...
-Terms page not shown or already accepted, continuing login...
+Terms accepted successfully.
 FMS toggle "Enable Survey Modernization in FMS" was OFF, turned ON successfully
 Login process completed successfully. Landed on https://si.connect.nielseniq.io/reportexperience-dev/survey
-Switching user language to en-US...
-Current language: 'English (United States)', expected: 'English (United States)'
-Already in en-US, skipping language switch
-User language set to en-US.
+Switching user language to nl-NL...
+Current language: 'English (United States)', expected: 'Dutch'
+User language set to nl-NL.
 Authentication successful. New auth state created.
 Global setup completed. Auth state saved.
 
 Running 37 tests using 1 worker
 
-◇ injected env (0) from .env // tip: ⌘ multiple files { path: ['.env.local', '.env'] }
+◇ injected env (0) from .env // tip: ⌘ enable debugging { debug: true }
 isLambdaTest = false
-  ✓   1 … home page @StartFromScratch @LandStartFromScratch (13.5s)
+  ✓   1 …vey home page @StartFromScratch @LandStartFromScratch (14.6s)
 Auth state loaded from storage/auth.json
-  ✓   2 … dataset screen @StartFromScratch @DatasetSelection (4.2s)
-  ✓   3 …l 5 filters are set @StartFromScratch @DataSummary (44.3s)
-  ✓   4 …g a response count @StartFromScratch @ResponseCount (4.4s)
-  ✓   5 …oceeding @StartFromScratch @ProceedToSurveyBuilder (733ms)
-  ✓   6 …e Add question panel @StartFromScratch @EmptyState (203ms)
-  ✓   7 …dit survey title @StartFromScratch @EditSurveyTitle (1.4s)
-  ✓   8 …ce question @StartFromScratch @SingleChoiceQuestion (3.4s)
-  ✓   9 … question @StartFromScratch @MultipleChoiceQuestion (4.6s)
-  ✓  10 …a Rating question @StartFromScratch @RatingQuestion (4.2s)
-  ✓  11 … Add an NPS question @StartFromScratch @NPSQuestion (3.5s)
-  ✓  12 …cale question @StartFromScratch @PointScaleQuestion (5.5s)
-  ✓  13 …cale question @StartFromScratch @MultiScaleQuestion (5.6s)
-  ✓  14 …uired toggle is on @StartFromScratch @RequiredStar (19.8s)
-  ✓  15 …via the pencil icon @StartFromScratch @EditQuestion (6.2s)
-  ✓  16 …n existing question @StartFromScratch @DiscardSave (27.1s)
-  ✓  17 …blocks Save changes @StartFromScratch @DiscardSave (11.7s)
-  ✓  18 …ount unchanged @StartFromScratch @CancelAddQuestion (3.0s)
-  ✓  19 …drop reorders questions @StartFromScratch @DragDrop (2.5s)
-  ✓  20 …over row actions @StartFromScratch @DeleteDuplicate (2.4s)
-  ✓  21 … - min 2, max 15 @StartFromScratch @OptionBoundary (31.4s)
-  ✓  22 … Build Survey @StartFromScratch @StepperNavigation (27.3s)
-  ✓  23 …with limit message @StartFromScratch @MaxQuestions (24.2s)
-  ✓  24 …elete selected, exit @StartFromScratch @ReviewMode (10.5s)
-  ✓  25 …cratch builder @StartFromScratch @StartFromScratch (369ms)
-  ✓  26 …d and save one @StartFromScratch @CancelAddQuestion (8.5s)
-  ✓  27 …ame type as last @StartFromScratch @DeleteDuplicate (9.4s)
-  ✓  28 …Build Survey @StartFromScratch @ReviewModeDeleteAll (1.6s)
-  ✓  29 …an 3 questions @StartFromScratch @ValidateDisabled (440ms)
-  ✓  30 …tep from the builder @StartFromScratch @BackButton (778ms)
-  ✓  31 …st three questions @StartFromScratch @PublishSetup (40.6s)
-  ✓  32 …s a survey name @StartFromScratch @SaveDraftDialog (13.0s)
-  ✓  33 …: Save survey as draft @StartFromScratch @SaveDraft (1.5s)
-  ✓  34 … recommendations @StartFromScratch @ValidateSurvey (10.1s)
-  ✓  35 …uild Survey @StartFromScratch @ReviewSurveyDetails (12.2s)
-  ✘  36 …8: Publish survey @StartFromScratch @PublishSurvey (20.9s)
-  -  37 …survey are listed in My assets @StartFromScratch @MyAssets
+  ✓   2 …e a dataset screen @StartFromScratch @DatasetSelection (2.8s)
+  ✓   3 … all 5 filters are set @StartFromScratch @DataSummary (51.9s)
+  ✓   4 …ting a response count @StartFromScratch @ResponseCount (4.5s)
+  ✓   5 …r proceeding @StartFromScratch @ProceedToSurveyBuilder (1.3s)
+  ✓   6 … the Add question panel @StartFromScratch @EmptyState (583ms)
+  ✓   7 …: Edit survey title @StartFromScratch @EditSurveyTitle (2.4s)
+  ✓   8 …hoice question @StartFromScratch @SingleChoiceQuestion (3.7s)
+  ✓   9 …ice question @StartFromScratch @MultipleChoiceQuestion (7.4s)
+  ✓  10 …dd a Rating question @StartFromScratch @RatingQuestion (6.5s)
+  ✓  11 …3d: Add an NPS question @StartFromScratch @NPSQuestion (3.7s)
+  ✓  12 …t Scale question @StartFromScratch @PointScaleQuestion (7.0s)
+  ✓  13 …i Scale question @StartFromScratch @MultiScaleQuestion (5.4s)
+  ✓  14 …Required toggle is on @StartFromScratch @RequiredStar (20.5s)
+  ✓  15 …xt via the pencil icon @StartFromScratch @EditQuestion (6.5s)
+  ✓  16 …n an existing question @StartFromScratch @DiscardSave (27.9s)
+  ✓  17 …xt blocks Save changes @StartFromScratch @DiscardSave (12.0s)
+  ✓  18 …n count unchanged @StartFromScratch @CancelAddQuestion (3.5s)
+  ✓  19 …nd drop reorders questions @StartFromScratch @DragDrop (2.9s)
+  ✓  20 …a hover row actions @StartFromScratch @DeleteDuplicate (2.8s)
+  ✓  21 …ary - min 2, max 15 @StartFromScratch @OptionBoundary (35.8s)
+  ✓  22 … to Build Survey @StartFromScratch @StepperNavigation (28.3s)
+  ✓  23 …te with limit message @StartFromScratch @MaxQuestions (25.4s)
+  ✓  24 …, delete selected, exit @StartFromScratch @ReviewMode (13.1s)
+  ✓  25 …om Scratch builder @StartFromScratch @StartFromScratch (1.3s)
+  ✓  26 … add and save one @StartFromScratch @CancelAddQuestion (8.2s)
+  ✓  27 … same type as last @StartFromScratch @DeleteDuplicate (10.5s)
+  ✓  28 …on Build Survey @StartFromScratch @ReviewModeDeleteAll (1.9s)
+  ✓  29 … than 3 questions @StartFromScratch @ValidateDisabled (445ms)
+  ✓  30 …s step from the builder @StartFromScratch @BackButton (915ms)
+  ✓  31 …least three questions @StartFromScratch @PublishSetup (45.2s)
+  ✘  32 …ires a survey name @StartFromScratch @SaveDraftDialog (32.1s)
+  -  33 …› TC_BS_10: Save survey as draft @StartFromScratch @SaveDraft
+  -  34 …n there are recommendations @StartFromScratch @ValidateSurvey
+  -  35 …eturns to Build Survey @StartFromScratch @ReviewSurveyDetails
+  -  36 …_16/TC_BS_18: Publish survey @StartFromScratch @PublishSurvey
+  -  37 …nd survey are listed in My assets @StartFromScratch @MyAssets
+[global-teardown] Resetting user language from nl-NL to en-US...
+Auth state loaded from storage/auth.json
+Current language: 'English (United States)', expected: 'English (United States)'
+Already in en-US, skipping language switch
+[global-teardown] User language reset to en-US.
 
 
-  1) [chromium] › tests\survey\common-test-cases\build-survey-common-test-cases.ts:430:3 › Start from scratch › TC_BS_16/TC_BS_18: Publish survey @StartFromScratch @PublishSurvey 
+  1) [chromium] › tests\survey\common-test-cases\build-survey-common-test-cases.ts:773:3 › Start from scratch › TC_BS_10a: Save draft with empty title requires a survey name @StartFromScratch @SaveDraftDialog 
 
-    Error: Failed to verify Review survey details dimension count: Publish dialog dimension (index 4) not visible after 10000ms
+    Error: Failed to open the Save draft dialog: locator.click: Timeout 15000ms exceeded.
+    Call log:
+      - waiting for locator('[data-test-id=\'save-draft\']')
+        - locator resolved to <niq-button tabindex="0" size="medium" role="button" colortheme="light" _nghost-ng-c653818712="" data-test-id="save-draft" _ngcontent-ng-c2778460539="" class="ng-tns-c653818712-390 ng-trigger ng-trigger-clickAnimation light medium secondary text-neutral icon-right ng-star-inserted default">…</niq-button>
+      - attempting click action
+        2 × waiting for element to be visible, enabled and stable
+          - element is visible, enabled and stable
+          - scrolling into view if needed
+          - done scrolling
+          - <div class="dialog-title-text" _ngcontent-ng-c33994700="" id="save-a-copy-dialog-dialog-title" data-test-id="save-a-copy-dialog-title-text">…</div> from <div class="cdk-overlay-container niq-dailog-special-overlay">…</div> subtree intercepts pointer events
+        - retrying click action
+        - waiting 20ms
+        2 × waiting for element to be visible, enabled and stable
+          - element is visible, enabled and stable
+          - scrolling into view if needed
+          - done scrolling
+          - <div class="dialog-title-text" _ngcontent-ng-c33994700="" id="save-a-copy-dialog-dialog-title" data-test-id="save-a-copy-dialog-title-text">…</div> from <div class="cdk-overlay-container niq-dailog-special-overlay">…</div> subtree intercepts pointer events
+        - retrying click action
+          - waiting 100ms
+        27 × waiting for element to be visible, enabled and stable
+           - element is visible, enabled and stable
+           - scrolling into view if needed
+           - done scrolling
+           - <div class="dialog-title-text" _ngcontent-ng-c33994700="" id="save-a-copy-dialog-dialog-title" data-test-id="save-a-copy-dialog-title-text">…</div> from <div class="cdk-overlay-container niq-dailog-special-overlay">…</div> subtree intercepts pointer events
+         - retrying click action
+           - waiting 500ms
 
-       at ..\page-objects\common\survey-builder.page.ts:1671
 
-      1669 |       return await lastDimension.isVisible(10000);
-      1670 |     } catch (error) {
-    > 1671 |       throw new Error(`Failed to verify Review survey details dimension count: ${error instanceof Error ? error.message : error}`);
-           |             ^
-      1672 |     }
-      1673 |   }
-      1674 |
-        at SurveyBuilderPage.isPublishDialogDimensionCountVisible (C:\Users\yogesh.upadhyay\projects\disc-fe-omni-survey-mod\e2e\page-objects\common\survey-builder.page.ts:1671:13)
-        at C:\Users\yogesh.upadhyay\projects\disc-fe-omni-survey-mod\e2e\tests\survey\common-test-cases\build-survey-common-test-cases.ts:441:32
+       at ..\page-objects\common\survey-builder.page.ts:692
 
-    attachment #1: screenshot (image/png) ─────────────────────────
-    test-results\survey-start-from-scratch--2bbf6--16-TC-BS-18-Publish-survey-chromium\test-failed-1.png
-    ───────────────────────────────────────────────────────────────
+      690 |       await this.clickWhenVisible('saveDraftButton', 'Save draft button');
+      691 |     } catch (error) {
+    > 692 |       throw new Error(`Failed to open the Save draft dialog: ${error instanceof Error ? error.message : error}`);
+          |             ^
+      693 |     }
+      694 |   }
+      695 |
+        at SurveyBuilderPage.clickSaveDraftAndWaitForDialog (C:\Users\yogesh.upadhyay\projects\disc-fe-omni-survey-mod\e2e\page-objects\common\survey-builder.page.ts:692:13)
+        at C:\Users\yogesh.upadhyay\projects\disc-fe-omni-survey-mod\e2e\tests\survey\common-test-cases\build-survey-common-test-cases.ts:791:7
 
-    Error Context: test-results\survey-start-from-scratch--2bbf6--16-TC-BS-18-Publish-survey-chromium\error-context.md
+    attachment #1: screenshot (image/png) ────────────────────────────
+    test-results\survey-start-from-scratch--81752-itle-requires-a-survey-name-chromium\test-failed-1.png
+    ──────────────────────────────────────────────────────────────────
 
-    attachment #3: start-from-scratch-video (video/webm) ──────────
-    test-results\survey-start-from-scratch--2bbf6--16-TC-BS-18-Publish-survey-chromium\attachments\start-from-scratch-video-8398dd1afafcc6e74b0c0d64b47b21b628ec439c.webm
-    ───────────────────────────────────────────────────────────────
+    Error Context: test-results\survey-start-from-scratch--81752-itle-requires-a-survey-name-chromium\error-context.md
 
-    Error Context: test-results\survey-start-from-scratch--2bbf6--16-TC-BS-18-Publish-survey-chromium\error-context.md
+    attachment #3: start-from-scratch-video (video/webm) ─────────────
+    test-results\survey-start-from-scratch--81752-itle-requires-a-survey-name-chromium\attachments\start-from-scratch-video-ce1fafe98f15fa55a9269b382d5cb6c100333ca3.webm
+    ──────────────────────────────────────────────────────────────────
 
-    attachment #5: trace (application/zip) ────────────────────────
-    test-results\survey-start-from-scratch--2bbf6--16-TC-BS-18-Publish-survey-chromium\trace.zip
+    Error Context: test-results\survey-start-from-scratch--81752-itle-requires-a-survey-name-chromium\error-context.md
+
+    attachment #5: trace (application/zip) ───────────────────────────
+    test-results\survey-start-from-scratch--81752-itle-requires-a-survey-name-chromium\trace.zip
     Usage:
 
-        npx playwright show-trace test-results\survey-start-from-scratch--2bbf6--16-TC-BS-18-Publish-survey-chromium\trace.zip
+        npx playwright show-trace test-results\survey-start-from-scratch--81752-itle-requires-a-survey-name-chromium\trace.zip
 
-    ───────────────────────────────────────────────────────────────
+    ──────────────────────────────────────────────────────────────────
 
   1 failed
-    [chromium] › tests\survey\common-test-cases\build-survey-common-test-cases.ts:430:3 › Start from scratch › TC_BS_16/TC_BS_18: Publish survey @StartFromScratch @PublishSurvey 
+    [chromium] › tests\survey\common-test-cases\build-survey-common-test-cases.ts:773:3 › Start from scratch › TC_BS_10a: Save draft with empty title requires a survey name @StartFromScratch @SaveDraftDialog 
   1 skipped
-  35 passed (7.4m)
---------------------------------
-Start from scratch
-TC_BS_16/TC_BS_18: Publish survey
-survey/common-test-cases/build-survey-common-test-cases.ts:430
-20.9s
-chromiumStartFromScratchPublishSurvey
+  4 did not run
+  31 passed (8.5m)
+-----------------------------------------
+TC_BS_10a: Save draft with empty title requires a survey name
+survey/common-test-cases/build-survey-common-test-cases.ts:773
+32.1s
+chromiumStartFromScratchSaveDraftDialog
 serial
 Copy prompt
-Error: Failed to verify Review survey details dimension count: Publish dialog dimension (index 4) not visible after 10000ms
+Error: Failed to open the Save draft dialog: locator.click: Timeout 15000ms exceeded.
+Call log:
+  - waiting for locator('[data-test-id=\'save-draft\']')
+    - locator resolved to <niq-button tabindex="0" size="medium" role="button" colortheme="light" _nghost-ng-c653818712="" data-test-id="save-draft" _ngcontent-ng-c2778460539="" class="ng-tns-c653818712-390 ng-trigger ng-trigger-clickAnimation light medium secondary text-neutral icon-right ng-star-inserted default">…</niq-button>
+  - attempting click action
+    2 × waiting for element to be visible, enabled and stable
+      - element is visible, enabled and stable
+      - scrolling into view if needed
+      - done scrolling
+      - <div class="dialog-title-text" _ngcontent-ng-c33994700="" id="save-a-copy-dialog-dialog-title" data-test-id="save-a-copy-dialog-title-text">…</div> from <div class="cdk-overlay-container niq-dailog-special-overlay">…</div> subtree intercepts pointer events
+    - retrying click action
+    - waiting 20ms
+    2 × waiting for element to be visible, enabled and stable
+      - element is visible, enabled and stable
+      - scrolling into view if needed
+      - done scrolling
+      - <div class="dialog-title-text" _ngcontent-ng-c33994700="" id="save-a-copy-dialog-dialog-title" data-test-id="save-a-copy-dialog-title-text">…</div> from <div class="cdk-overlay-container niq-dailog-special-overlay">…</div> subtree intercepts pointer events
+    - retrying click action
+      - waiting 100ms
+    27 × waiting for element to be visible, enabled and stable
+       - element is visible, enabled and stable
+       - scrolling into view if needed
+       - done scrolling
+       - <div class="dialog-title-text" _ngcontent-ng-c33994700="" id="save-a-copy-dialog-dialog-title" data-test-id="save-a-copy-dialog-title-text">…</div> from <div class="cdk-overlay-container niq-dailog-special-overlay">…</div> subtree intercepts pointer events
+     - retrying click action
+       - waiting 500ms
 
-   at ..\page-objects\common\survey-builder.page.ts:1671
 
-  1669 |       return await lastDimension.isVisible(10000);
-  1670 |     } catch (error) {
-> 1671 |       throw new Error(`Failed to verify Review survey details dimension count: ${error instanceof Error ? error.message : error}`);
-       |             ^
-  1672 |     }
-  1673 |   }
-  1674 |
-    at SurveyBuilderPage.isPublishDialogDimensionCountVisible (C:\Users\yogesh.upadhyay\projects\disc-fe-omni-survey-mod\e2e\page-objects\common\survey-builder.page.ts:1671:13)
-    at C:\Users\yogesh.upadhyay\projects\disc-fe-omni-survey-mod\e2e\tests\survey\common-test-cases\build-survey-common-test-cases.ts:441:32
+   at ..\page-objects\common\survey-builder.page.ts:692
+
+  690 |       await this.clickWhenVisible('saveDraftButton', 'Save draft button');
+  691 |     } catch (error) {
+> 692 |       throw new Error(`Failed to open the Save draft dialog: ${error instanceof Error ? error.message : error}`);
+      |             ^
+  693 |     }
+  694 |   }
+  695 |
+    at SurveyBuilderPage.clickSaveDraftAndWaitForDialog (C:\Users\yogesh.upadhyay\projects\disc-fe-omni-survey-mod\e2e\page-objects\common\survey-builder.page.ts:692:13)
+    at C:\Users\yogesh.upadhyay\projects\disc-fe-omni-survey-mod\e2e\tests\survey\common-test-cases\build-survey-common-test-cases.ts:791:7
 Filter steps
 Before Hooks
+17ms
+Evaluate locator('[data-test-id^=\'question-number-\'], [data-test-id^=\'reorder-question-\'] .question-number')— ../node_modules/@gfk/gta/core/web/webActions.ts:310
+89ms
+Wait for selector locator('[data-test-id=\'edit-survey-title\']')— ../node_modules/@gfk/gta/core/web/webElement.ts:587
 25ms
-Wait for selector locator('[data-test-id=\'validate-survey\']')— ../node_modules/@gfk/gta/core/web/webElement.ts:587
-5.1s
-Wait for selector locator('[data-test-id=\'-close-button\']').visible().first()— ../page-objects/common/survey-builder.page.ts:1611
-5.0s
-Wait for selector locator('[data-test-id=\'publish-survey\']')— ../node_modules/@gfk/gta/core/web/webElement.ts:587
-15ms
-Click locator('[data-test-id=\'publish-survey\']')— ../node_modules/@gfk/gta/core/web/webElement.ts:71
-69ms
-Wait for selector locator('[data-test-id=\'publish-dialog-title\']')— ../node_modules/@gfk/gta/core/web/webElement.ts:587
+Click locator('[data-test-id=\'edit-survey-title\']')— ../node_modules/@gfk/gta/core/web/webElement.ts:71
+138ms
+Wait for selector locator('[data-test-id=\'survey-title-input\'] input, input[data-test-id=\'survey-title-input\'], input[data-test-id=\'survey-title-input-input\']')— ../node_modules/@gfk/gta/core/web/webElement.ts:587
+89ms
+Fill "" locator('[data-test-id=\'survey-title-input\'] input, input[data-test-id=\'survey-title-input\'], input[data-test-id=\'survey-title-input-input\']')— ../node_modules/@gfk/gta/core/web/webElement.ts:138
+75ms
+Wait for selector locator('[data-test-id=\'survey-title-input\'] input, input[data-test-id=\'survey-title-input\'], input[data-test-id=\'survey-title-input-input\']')— ../node_modules/@gfk/gta/core/web/webElement.ts:587
+32ms
+Press "Tab" locator('[data-test-id=\'survey-title-input\'] input, input[data-test-id=\'survey-title-input\'], input[data-test-id=\'survey-title-input-input\']')— ../node_modules/@gfk/gta/core/web/webElement.ts:681
 72ms
-Wait for selector locator('[data-test-id=\'publish-survey-title\']')— ../node_modules/@gfk/gta/core/web/webElement.ts:587
-69ms
-Wait for selector locator('.publish-review-details [data-test-id$=\'_Dimension\']').nth(4)— ../node_modules/@gfk/gta/core/web/webElement.ts:587
-10.2s
+Wait for selector locator('[data-test-id=\'survey-title-input\'] input, input[data-test-id=\'survey-title-input\'], input[data-test-id=\'survey-title-input-input\']')— ../node_modules/@gfk/gta/core/web/webElement.ts:587
+50ms
+Wait for selector locator('[data-test-id=\'survey-title-input\']').locator('text="De naam van de enquête is vereist."').first()— ../node_modules/@gfk/gta/core/web/webElement.ts:587
+57ms
+Evaluate locator('[data-test-id^=\'question-number-\'], [data-test-id^=\'reorder-question-\'] .question-number')— ../node_modules/@gfk/gta/core/web/webActions.ts:310
+32ms
+Wait for selector locator('[data-test-id=\'save-draft\']') ✕ 2— ../node_modules/@gfk/gta/core/web/webElement.ts:587
+57ms
+Click locator('[data-test-id=\'save-draft\']')— ../node_modules/@gfk/gta/core/web/webElement.ts:71
+102ms
+Wait for selector locator('[role=\'dialog\']:has-text("Save your survey")').first()— ../node_modules/@gfk/gta/core/web/webElement.ts:587
+10.5s
+Wait for selector locator('[data-test-id=\'save-draft\']')— ../node_modules/@gfk/gta/core/web/webElement.ts:587
+41ms
+Wait for selector locator('[role=\'dialog\']:has-text("Save your survey")').first()— ../node_modules/@gfk/gta/core/web/webElement.ts:587
+5.0s
+Wait for selector locator('[data-test-id=\'save-draft\']')— ../node_modules/@gfk/gta/core/web/webElement.ts:587
+33ms
+Click locator('[data-test-id=\'save-draft\']')— ../node_modules/@gfk/gta/core/web/webElement.ts:71
+15.0s
 After Hooks
-1.9s
+3.1s
 Worker Cleanup
+10ms
