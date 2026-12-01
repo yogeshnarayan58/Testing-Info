@@ -1,737 +1,134 @@
-Everything is in place. Summary of Step 2 changes:
-
-1. e2e/test-data/localization-data.json — added createNewFolder, createButton, draftSavedToast, validatingSurveyToast, changesRecommendedToast, validationCompleteToast, changesNeededToast, recommendationTag to all 13 locale objects with the exact given values.
-
-2. e2e/locators/survey/survey-builder.locator.json:
-
-Text-driven (${text}): saveDraftDialogCreateNewFolderLink, createNewFolderDialogCreateButton, saveDraftSuccessToast, the 4 validation toast locators, recommendationTagText, and createNewFolderDialog (now using two separate placeholders ${createFolderText}/${saveDialogTitleText} via getMultiDynamicResource, with "Publish your survey" kept literal since Publish is out of scope).
-Position-based (no text): saveDraftDialogCancelButton → role=button >> nth=-2, saveDraftDialogNameInput → role=textbox >> nth=0,createNewFolderDialogCloseButton → role=button >> nth=0.
-Left untouched: all Publish locators and saveDraftDialogMyAssetsFolder/saveDraftDialogMyAssetsArrow.
-3. e2e/page-objects/common/survey-builder.page.ts — extended localizedResourceTextKeys (now also accepting a transform function, used for recommendationTagText's {{count}} → \d+ replacement), added a dedicated two-placeholder branch in getLocalizedResource for createNewFolderDialog, routed getScopedElement's child argument through getLocalizedResource too (needed since saveDraftDialogCreateNewFolderLink and createNewFolderDialogCreateButton are used as children), and updated every direct getResource(...) call site for the affected resources (saveDraft's inline getByText, toast/dialog visibility checks, getValidationOutcome, etc.) to getLocalizedResource(...). No method names or unrelated locators/behavior changed.
-
-4. e2e/investigation/localization-phase-2.md — appended ## Step 2 - Remaining Save draft and Validate locators with the full old→new locator table, the updated helper code, every call site changed, and a "Needs DevTools check" list for the three position-based locators (saveDraftDialogCancelButton, saveDraftDialogNameInput, createNewFolderDialogCloseButton), explicitly marked unconfirmed.
-
-No node/tests/terminal commands were run, per your rule — ready for you to validate against the real it-IT dialog DOM, especially the three "needs DevTools check" positional selectors.
---------------------------
-## Phase 1 - Investigation (test-ids)
-
-Scope: every locator in `e2e/locators/survey/*.json`, cross-checked against `libs/**/*.html` (app source) and against actual usage in `e2e/page-objects` / `e2e/tests`.
-
-Notes:
-- "Shared library" means the target element is rendered internally by a `niq-*` / `crf-uic-*` / `crf-data-selector-panel-v2` / `re-dataset-picker` component and is not an element we author in our own `libs/**/*.html` templates, so no test-id can be added to it from this repo.
-- A few elements use `data-testid` (no hyphen) instead of the repo's `data-test-id` convention — these are called out explicitly in the "TEST-ID EXISTS, NOT USED" table since they are a naming inconsistency, not a missing attribute.
-- Dynamic/toast messages created via `ToastService.InsertToast(...)` (TS code, not HTML) are treated as "shared library" since there is no template element to annotate.
-
-### Group 1 — ALREADY TEST-ID
-
-| file | elementName | current selector | data-test-id |
-|---|---|---|---|
-| survey-builder.locator.json | questionTypeSingleChoice | `[data-test-id='question-type-SINGLE_CHOICE']` | question-type-SINGLE_CHOICE |
-| survey-builder.locator.json | questionTypeMultipleChoice | `[data-test-id='question-type-MULTIPLE_CHOICE']` | question-type-MULTIPLE_CHOICE |
-| survey-builder.locator.json | questionTypeRating | `[data-test-id='question-type-STAR_RATING']` | question-type-STAR_RATING |
-| survey-builder.locator.json | questionTypeNPS | `[data-test-id='question-type-NET_PROMOTER_SCORE']` | question-type-NET_PROMOTER_SCORE |
-| survey-builder.locator.json | questionTypePointScale | `[data-test-id='question-type-SINGLE_POINT_SCALE']` | question-type-SINGLE_POINT_SCALE |
-| survey-builder.locator.json | questionTypeMultiScale | `[data-test-id='question-type-MULTIPLE_POINT_SCALE']` | question-type-MULTIPLE_POINT_SCALE |
-| survey-builder.locator.json | questionTextInput | `[data-test-id='question-text-input-${text}-input']` | question-text-input-${text}-input |
-| survey-builder.locator.json | ratingQuestionTextInput | `[data-test-id^='question-text-input-'] input:visible` | question-text-input-* |
-| survey-builder.locator.json | ratingRowInput | `[data-test-id^='rating-row-input-'] input:visible` | rating-row-input-* |
-| survey-builder.locator.json | addRatingRowButton | `niq-button[data-test-id^='add-rating-row-']:visible` | add-rating-row-* |
-| survey-builder.locator.json | addOptionButton | `[data-test-id='add-option']` | add-option |
-| survey-builder.locator.json | optionRow | `[data-test-id^='question-option-row-']` | question-option-row-* |
-| survey-builder.locator.json | removeOptionIcon | `[data-test-id^='remove-option-']` | remove-option-* |
-| survey-builder.locator.json | addRowButton | `[data-test-id='add-scale-row']` | add-scale-row |
-| survey-builder.locator.json | addColumnButton | `[data-test-id='add-scale-column']` | add-scale-column |
-| survey-builder.locator.json | scaleAddMenuTrigger | `[data-test-id='scale-add-menu-trigger']` | scale-add-menu-trigger |
-| survey-builder.locator.json | requiredToggle | `[data-test-id='-input-checkbox'], [data-test-id^='required-toggle-'][data-test-id$='-input-checkbox']` | required-toggle-*-input-checkbox |
-| survey-builder.locator.json | editQuestionButton | `niq-icon-button[data-test-id^='edit-question-']` | edit-question-* |
-| survey-builder.locator.json | inlineAddEditor | `[data-test-id='inline-add-editor']` | inline-add-editor |
-| survey-builder.locator.json | questionRow | `[data-test-id^='question-row-']` | question-row-* |
-| survey-builder.locator.json | addQuestionLink | `[data-test-id='add-question']` | add-question |
-| survey-builder.locator.json | duplicateQuestionButton | `niq-icon-button[data-test-id^='duplicate-question-']` | duplicate-question-* |
-| survey-builder.locator.json | deleteQuestionButton | `niq-icon-button[data-test-id^='delete-question-']` | delete-question-* |
-| survey-builder.locator.json | questionNumberMarker | `[data-test-id^='question-number-'], [data-test-id^='reorder-question-'] .question-number` | question-number-* / reorder-question-* |
-| survey-builder.locator.json | backButton | `[data-test-id='back-to-panelist-selection']` | back-to-panelist-selection |
-| survey-builder.locator.json | reviewSurveyButton | `[data-test-id='review-survey']` | review-survey |
-| survey-builder.locator.json | selectQuestionByIndex | `[data-test-id='select-question-${text}-icon']` | select-question-${text}-icon |
-| survey-builder.locator.json | selectQuestionCheckboxContainer | `[data-test-id='select-question-${text}'] .checkbox-container` | select-question-${text} |
-| survey-builder.locator.json | deleteQuestionsButton | `[data-test-id='review-delete-questions']` | review-delete-questions |
-| survey-builder.locator.json | selectAllButton | `[data-test-id='review-select-all']` | review-select-all |
-| survey-builder.locator.json | unselectAllButton | `[data-test-id='review-select-all']` | review-select-all |
-| survey-builder.locator.json | expandAllButton | `[data-test-id='review-expand-all']` | review-expand-all |
-| survey-builder.locator.json | collapseAllButton | `[data-test-id='review-collapse-all']` | review-collapse-all |
-| survey-builder.locator.json | exitReviewModeButton | `[data-test-id='exit-review-mode']` | exit-review-mode |
-| survey-builder.locator.json | editSurveyNameIcon | `[data-test-id='edit-survey-title']` | edit-survey-title |
-| survey-builder.locator.json | surveyTitleInput | `[data-test-id='survey-title-input'] input, input[data-test-id='survey-title-input'], input[data-test-id='survey-title-input-input']` | survey-title-input |
-| survey-builder.locator.json | saveDraftButton | `[data-test-id='save-draft']` | save-draft |
-| survey-builder.locator.json | saveCopyTitleInput | `[data-test-id='save-a-copy-title-input']` | save-a-copy-title-input |
-| survey-builder.locator.json | savePendingChangesButton | `[data-test-id='save-pending-changes-button']` | save-pending-changes-button |
-| survey-builder.locator.json | confirmPublishDialogText | `[data-test-id='publish-dialog-title']` | publish-dialog-title |
-| survey-builder.locator.json | validateSurveyButton | `[data-test-id='validate-survey']` | validate-survey |
-| survey-builder.locator.json | toastCloseButton | `[data-test-id='-close-button']` | -close-button (templated prefix) |
-| survey-builder.locator.json | viewOptiqFeedbackLink | `[data-test-id='ai-suggestions']` | ai-suggestions |
-| survey-builder.locator.json | publishingSurveyStatus | `[data-test-id='publishing-survey-loader']` | publishing-survey-loader |
-| survey-builder.locator.json | publishSurveyButton | `[data-test-id='publish-survey']` | publish-survey |
-| survey-builder.locator.json | publishDialogTitle | `[data-test-id='publish-dialog-title']` | publish-dialog-title |
-| survey-builder.locator.json | publishResponseCount | `[data-test-id='publish-response-count']` | publish-response-count |
-| survey-builder.locator.json | reviewDialogPublishButton | `[data-test-id='confirm-publish']` | confirm-publish |
-| survey-builder.locator.json | publish-dialog-dimension-by-index | `.publish-review-details [data-test-id$='_Dimension'] >> nth=${text}` | *_Dimension (child match) |
-| survey-builder.locator.json | saveQuestionChangesButton | `[data-test-id='save-question-changes']` | save-question-changes |
-| survey-builder.locator.json | discardChangesButton | `[data-test-id='discard-question-changes'] >> visible=true >> nth=0` | discard-question-changes |
-| survey-builder.locator.json | surveyTitleDisplay | `[data-test-id='survey-title']` | survey-title |
-| select-panelist.locator.json | productNoDataPrompt | `[data-test-id='ds-noDataPrompt_Product']` | ds-noDataPrompt_Product |
-| select-panelist.locator.json | retailerNoDataPrompt | `[data-test-id='ds-noDataPrompt_Retailer']` | ds-noDataPrompt_Retailer |
-| select-panelist.locator.json | geographyNoDataPrompt | `[data-test-id='ds-noDataPrompt_Geography']` | ds-noDataPrompt_Geography |
-| select-panelist.locator.json | demographicNoDataPrompt | `[data-test-id='ds-noDataPrompt_Demographic']` | ds-noDataPrompt_Demographic |
-| select-panelist.locator.json | periodNoDataPrompt | `[data-test-id='ds-noDataPrompt_Period']` | ds-noDataPrompt_Period |
-| select-panelist.locator.json | searchIcon | `[data-test-id='ds-filterIcon-icon']:visible >> nth=0` | ds-filterIcon-icon |
-| select-panelist.locator.json | dsSearchBarInput | `[data-test-id='ds-searchBar-input']` | ds-searchBar-input |
-| select-panelist.locator.json | dsSelectionsViewPort | `[data-test-id='ds-virtualScrollViewport']` | ds-virtualScrollViewport |
-| select-panelist.locator.json | removeIcon | `[data-test-id='ds-removeIcon']` | ds-removeIcon |
-| select-panelist.locator.json | lastRemoveIcon | `[data-test-id='ds-removeIcon'] >> nth=-1` | ds-removeIcon |
-| select-panelist.locator.json | filledDimensionTile | `[data-test-id='ds-${text}_Dimension']` | ds-${text}_Dimension |
-| select-panelist.locator.json | addButton | `[data-test-id='ds-addButton']` | ds-addButton |
-| select-panelist.locator.json | deleteMenuIcon | `[data-test-id='ds-selectionMenu_Delete-icon']` | ds-selectionMenu_Delete-icon |
-| select-panelist.locator.json | categoryItem | `[data-test-id='ds-navigationItemLabel_${text}'] >> nth=0` | ds-navigationItemLabel_${text} |
-| select-panelist.locator.json | doneIcon | `[data-test-id='ds-breadcrumbDoneButton']` | ds-breadcrumbDoneButton |
-| select-panelist.locator.json | 250ResponsesButton | `[data-test-id='select-response-count-250']` | select-response-count-250 |
-| select-panelist.locator.json | proceedToSurveyBuilderButton | `[data-test-id='proceed-to-survey']` | proceed-to-survey |
-| select-panelist.locator.json | selectedResponseCountButton | `[data-test-id^='select-response-count-'].selected` | select-response-count-* |
-| select-panelist.locator.json | cancelDatasetButton | `[data-test-id='rv-dataset-selector-footer'] niq-button.btn-cancel` | rv-dataset-selector-footer (ancestor) |
-| select-panelist.locator.json | responseCountOption | `[data-test-id='select-response-count-${text}']` | select-response-count-${text} |
-| select-panelist.locator.json | moreOptionsButton | `[data-test-id='toggle-more-response-options']` | toggle-more-response-options |
-| select-panelist.locator.json | visibleResponseCountOptions | `[data-test-id^='select-response-count-']:visible` | select-response-count-* |
-| select-panelist.locator.json | footerRefreshedOn | `[data-test-id='rb-report-refreshed-on-block']` | rb-report-refreshed-on-block |
-| my-assets.locator.json | surveyAssetsGrid | `[data-test-id='survey-assets-grid']` | survey-assets-grid |
-| my-assets.locator.json | surveyGridTitleByText | `[data-test-id='survey-grid-title']:text-is("${text}") >> nth=0` | survey-grid-title |
-| my-assets.locator.json | myAssetsTab | `[data-test-id='my-assets-tab-my-assets']` | my-assets-tab-my-assets |
-| my-assets.locator.json | folderBreadcrumb | `[data-test-id='my-assets-folder-breadcrumb']` | my-assets-folder-breadcrumb |
-| profile.locator.json | profileIcon | `[data-test-id='global-nav-trigger-iconbtn-comp-icon']` | global-nav-trigger-iconbtn-comp-icon (external platform nav, not in libs) |
-| profile.locator.json | profileSettings | `[data-test-id='profile-settings-item']` | profile-settings-item (external) |
-| profile.locator.json | accountSettings | `[data-test-id='settings-category-title-LP.PROFILE.INFO.ACCOUNT.TITLE']` | settings-category-title-... (external) |
-| profile.locator.json | profileAccountTitle | `[data-test-id='profile-account']` | profile-account (external) |
-| profile.locator.json | profileLanguageInput | `[data-test-id='profile-display-setting-lang-input']` | profile-display-setting-lang-input (external) |
-| profile.locator.json | saveChanges | `[data-test-id='profile-save-changes-button']` | profile-save-changes-button (external) |
-| profile.locator.json | languageOption | `[data-test-id='profile-language-drp-down-value-${languageName}']` | profile-language-drp-down-value-${languageName} (external) |
-| login.locator.json | termsAcceptCheckbox | `[data-test-id='terms-agree-reminder-checkbox-icon']` | terms-agree-reminder-checkbox-icon (external IdP) |
-| login.locator.json | termsAcceptButton | `[data-test-id='terms-submit-button']` | terms-submit-button (external IdP) |
-| start-from-scratch.locator.json | nextButton | `[data-test-id='btn-next-dataset']` | btn-next-dataset |
-| start-from-scratch.locator.json | searchToggle | `[data-test-id='dataset-picker-search-bar-toggle-search-button-icon']` | dataset-picker-search-bar-toggle-search-button-icon |
-| start-from-scratch.locator.json | searchInput | `[data-test-id='dataset-picker-search-bar-input']` | dataset-picker-search-bar-input |
-| start-from-scratch.locator.json | datasetByLabel | `[data-test-id^='rv-dataset-id-selector']:has-text('${text}')` | rv-dataset-id-selector* |
-| start-from-scratch.locator.json | dialogElement | `[data-test-id='title-second-dialog']` | title-second-dialog |
-| start-from-scratch.locator.json | applyButton | `[data-test-id='apply-dataset-btn']` | apply-dataset-btn |
-| start-from-scratch.locator.json | defaultDataset | `[data-test-id='rv-default-dataset']` | rv-default-dataset |
-| start-from-scratch.locator.json | chooseDatasetBreadcrumb | `[data-test-id='dataset-picker-title']` | dataset-picker-title |
-| start-from-scratch.locator.json | chooseDataviewBreadcrumb | `[data-test-id='breadcrumb-and-search-container']` | breadcrumb-and-search-container |
-| start-with-prompt.locator.json | datasetTypeSelector | `[data-test-id='rv-dataset-type-selector${text}']` | rv-dataset-type-selector${text} |
-| start-with-prompt.locator.json | omnishopperOfferingTile | `[data-test-id='${text}']` | ${text} |
-| start-with-prompt.locator.json | nextDatasetButton | `[data-test-id='btn-next-dataset']` | btn-next-dataset |
-| start-with-prompt.locator.json | datasetSearchToggle | `[data-test-id='dataset-picker-search-bar-toggle-search-button-icon']` | dataset-picker-search-bar-toggle-search-button-icon |
-| start-with-prompt.locator.json | datasetSearchInput | `[data-test-id='dataset-picker-search-bar-input']` | dataset-picker-search-bar-input |
-| start-with-prompt.locator.json | dialogElement | `[data-test-id='title-second-dialog']` | title-second-dialog |
-| start-with-prompt.locator.json | applyButton | `[data-test-id='apply-dataset-btn']` | apply-dataset-btn |
-| start-with-prompt.locator.json | chooseDatasetBreadcrumb | `[data-test-id='dataset-picker-title']` | dataset-picker-title |
-| start-with-prompt.locator.json | chooseDataviewBreadcrumb | `[data-test-id='breadcrumb-and-search-container']` | breadcrumb-and-search-container |
-| start-with-prompt.locator.json | defaultDataset | `[data-test-id='rv-default-dataset']` | rv-default-dataset |
-| start-with-prompt.locator.json | promptTextarea | `[data-test-id='survey-generation-prompt']` | survey-generation-prompt |
-| start-with-prompt.locator.json | generateSurveyButton | `[data-test-id='proceed-to-survey']` | proceed-to-survey |
-| start-with-prompt.locator.json | questionTypeOption | `[data-test-id='question-type-${text}']` | question-type-${text} |
-| start-with-prompt.locator.json | generateQuestionsButton | `[data-test-id='generate-questions']` | generate-questions |
-| start-with-prompt.locator.json | questionCountSlider | `[data-test-id='question-count-slider']` | question-count-slider |
-| start-with-prompt.locator.json | questionCountInput | `[data-test-id='question-count-slider'] input:not([type='range'])` | question-count-slider |
-| start-with-prompt.locator.json | questionNumberMarker | `[data-test-id^='question-number-'], [data-test-id^='reorder-question-'] .question-number` | question-number-* / reorder-question-* |
-| start-with-prompt.locator.json | questionRow | `[data-test-id^='question-row-']` | question-row-* |
-| start-with-prompt.locator.json | rephraseWithAiButton | `[data-test-id='rephrase-with-ai-${text}']` | rephrase-with-ai-${text} |
-| start-with-prompt.locator.json | rephraseInput | `[data-test-id='rephrase-input-${text}']` | rephrase-input-${text} |
-| start-with-prompt.locator.json | rephraseSendButton | `[data-test-id='rephrase-send-${text}']` | rephrase-send-${text} |
-| start-with-prompt.locator.json | suggestNewQuestionsButton | `[data-test-id='suggest-new-questions']` | suggest-new-questions |
-| start-with-prompt.locator.json | repromptNewQuestionsButton | `[data-test-id='reprompt-new-questions']` | reprompt-new-questions |
-| start-with-prompt.locator.json | repromptInput | `[data-test-id='reprompt-input']` | reprompt-input |
-| start-with-prompt.locator.json | repromptSubmitButton | `[data-test-id='reprompt-submit']` | reprompt-submit |
-
-### Group 2 — TEST-ID EXISTS, NOT USED
-
-| file | elementName | current selector | data-test-id (HTML file) |
-|---|---|---|---|
-| survey-builder.locator.json | reviewSurveyDetailsDialog | `[role='dialog']:has-text("Review survey details") >> nth=0` | `data-test-id="publish-survey-dialog"` — [survey-publish-popup.component.html](/libs/survey-mod-lib/src/lib/features/build-survey/components/survey-publish-popup/survey-publish-popup.component.html:1) |
-| survey-builder.locator.json | publishSurveyTitle | `.publish-survey-title` | `[attr.data-test-id]="testId('survey-title')"` → computed `publish-survey-title` — [survey-details.component.html](/libs/survey-mod-lib/src/lib/shared/components/survey-details/survey-details.component.html:7) (shared `<survey-details variant="publish">`) |
-| survey-builder.locator.json | publishQuestionSummary | `.publish-question-summary` | `[attr.data-test-id]="testId('question-summary')"` → computed `publish-question-summary` — [survey-details.component.html](/libs/survey-mod-lib/src/lib/shared/components/survey-details/survey-details.component.html:28) |
-| survey-builder.locator.json | publish-response-count-text | `.publish-review-details` | `[attr.data-test-id]="variant()==='publish' ? 'publish-review-details' : null"` — [survey-details.component.html](/libs/survey-mod-lib/src/lib/shared/components/survey-details/survey-details.component.html:16) |
-| survey-builder.locator.json | publishEditSurveyButton | `role=button[name="Edit survey"]` | `data-test-id="publish-edit-survey"` — [survey-publish-popup.component.html](/libs/survey-mod-lib/src/lib/features/build-survey/components/survey-publish-popup/survey-publish-popup.component.html:11) |
-| survey-builder.locator.json | questionTextDisplay | `.question-text` | `[attr.data-test-id]="'question-text-' + questionNumber()"` — e.g. [choice-editor.component.html](/libs/survey-mod-lib/src/lib/features/build-survey/components/question-editor/choice-editor/choice-editor.component.html:57) (also present in nps/rating/text/scale editors) |
-| select-panelist.locator.json | searchForPanelistsButton | `[id='report-btn-run']` | `data-test-id="search-panelists"` — [panelist-dataselector.component.html](/libs/survey-mod-lib/src/lib/features/select-panelist/components/panelist-dataselector/panelist-dataselector.component.html:38) |
-| select-panelist.locator.json | selectDatasetButton | `.no-dataset-state niq-button` | `data-test-id="select-dataset-button"` — [panelist-dataselector.component.html](/libs/survey-mod-lib/src/lib/features/select-panelist/components/panelist-dataselector/panelist-dataselector.component.html:79) |
-| select-panelist.locator.json | eligibilityMessage | `.eligibility` | `data-test-id="panelist-eligibility-message"` — [select-panelist.component.html](/libs/survey-mod-lib/src/lib/features/select-panelist/components/select-panelist.component.html:17) |
-| select-panelist.locator.json | responsesCreditMessage | `.responses-frame .question` | `data-test-id="responses-credit-message"` — [select-panelist.component.html](/libs/survey-mod-lib/src/lib/features/select-panelist/components/select-panelist.component.html:28) |
-| select-panelist.locator.json | footerSelectedValue | `.dataset-footer .selected-value` | `data-test-id="dataset-footer-selected-value"` — [dataset-footer.component.html](/libs/survey-mod-lib/src/lib/shared/components/dataset-footer/dataset-footer.component.html:5) |
-| start-from-scratch.locator.json | startFromScratch | `[data-testid='quick-survey-quick-2']` | **inconsistent attribute**: `[attr.data-testid]="'quick-survey-' + card.id"` (no hyphen, not `data-test-id`) — [survey-homepage.component.html](/libs/survey-mod-lib/src/lib/features/survey-home/components/survey-homepage/survey-homepage.component.html:92) |
-| start-with-prompt.locator.json | startWithPrompt | `[data-testid='quick-survey-quick-1']` | **inconsistent attribute**: same element/line as above, `card.id === 'quick-1'` — [survey-homepage.component.html](/libs/survey-mod-lib/src/lib/features/survey-home/components/survey-homepage/survey-homepage.component.html:92) |
-| start-with-prompt.locator.json | questionCountError | `.question-count-error[role='alert']:visible, .question-count-error [role='alert']:visible` | `data-test-id="question-count-error"` — [question-generator.html](/libs/survey-mod-lib/src/lib/features/build-survey/components/question-generator/question-generator.html:18) |
-
-### Group 3 — NO TEST-ID
-
-| file | elementName | current selector | HTML file:line (or note) |
-|---|---|---|---|
-| survey-builder.locator.json | maxOptionsMessageText | `text="You have already reached the maximum number of options." >> nth=0` | shared library — rendered by `niqTooltip` directive (`SURVEYMOD_MAXIMUM_OPTIONS_WARNING`), triggering element at [choice-editor.component.html](/libs/survey-mod-lib/src/lib/features/build-survey/components/question-editor/choice-editor/choice-editor.component.html:36) |
-| survey-builder.locator.json | maxQuestionsMessageText | `You have already reached the maximum number of questions.` | shared library — `niqTooltip` directive (`SURVEYMOD_MAXIMUM_QUESTIONS_WARNING`) — [preview-mode.component.html](/libs/survey-mod-lib/src/lib/features/build-survey/components/preview-mode/preview-mode.component.html:84) |
-| survey-builder.locator.json | select-panelists-step-circle | `.niq-step-circle >> nth=0` | shared library — internal class of the `niq-stepper`/`niq-step` library component (only referenced in our [crf-survey-wrapper.component.scss](/libs/survey-mod-lib/src/lib/shared/components/crf-survey-wrapper/crf-survey-wrapper.component.scss) for styling, not an element we author) |
-| survey-builder.locator.json | myAssetsTreeItem | `role=treeitem[name*="My Assets"]` | shared library — internal to `<crf-uic-save-a-copy>` folder tree, [survey-header.component.html](/libs/survey-mod-lib/src/lib/features/build-survey/components/survey-header/survey-header.component.html:69) |
-| survey-builder.locator.json | saveDraftDialog | `[role='dialog']:has-text("Save your survey") >> nth=0` | `<crf-uic-save-a-copy>` host tag has no `data-test-id` — [survey-header.component.html](/libs/survey-mod-lib/src/lib/features/build-survey/components/survey-header/survey-header.component.html:69) |
-| survey-builder.locator.json | saveDraftDialogNameInput | `role=textbox[name="Name"]` | shared library — internal to `<crf-uic-save-a-copy>`, [survey-header.component.html](/libs/survey-mod-lib/src/lib/features/build-survey/components/survey-header/survey-header.component.html:69) |
-| survey-builder.locator.json | saveDraftDialogErrorText | `text="Survey name is required." >> nth=0` | shared library — internal to `<crf-uic-save-a-copy>` |
-| survey-builder.locator.json | saveDraftDialogMyAssetsFolder | `role=treeitem[name*="My Assets"] >> nth=0` | shared library — internal to `<crf-uic-save-a-copy>` |
-| survey-builder.locator.json | saveDraftDialogSaveButton | `role=button[name="Save draft"] >> nth=0` | shared library — internal to `<crf-uic-save-a-copy>` |
-| survey-builder.locator.json | saveDraftDialogCancelButton | `role=button[name="Cancel"] >> nth=0` | shared library — internal to `<crf-uic-save-a-copy>` |
-| survey-builder.locator.json | saveDraftDialogCreateNewFolderLink | `text=/^Create new folder/ >> nth=0` | shared library — internal to `<crf-uic-save-a-copy>` |
-| survey-builder.locator.json | saveDraftDialogMyAssetsArrow | `role=treeitem[name*="My Assets"] >> nth=0 >> .arrow` | shared library — internal to `<crf-uic-save-a-copy>` |
-| survey-builder.locator.json | saveDraftDialogFolderTree | `[role='tree'] >> nth=0` | shared library — internal to `<crf-uic-save-a-copy>` |
-| survey-builder.locator.json | publishLocationDialog | `[role='dialog']:has-text("Publish your survey") >> nth=0` | same `<crf-uic-save-a-copy>` host tag (reused, text toggled by `isPublishAction()`), no `data-test-id` — [survey-header.component.html](/libs/survey-mod-lib/src/lib/features/build-survey/components/survey-header/survey-header.component.html:69) |
-| survey-builder.locator.json | dialogContinueButton | `role=button[name="Continue"]` | shared library — internal to `<crf-uic-save-a-copy>` |
-| survey-builder.locator.json | createNewFolderLink | `text="Create new folder"` | shared library — internal to `<crf-uic-save-a-copy>` |
-| survey-builder.locator.json | createNewFolderInLocationButton | `text="Create new folder in location"` | shared library — internal to `<crf-uic-save-a-copy>` |
-| survey-builder.locator.json | createNewFolderDialog | `[role='dialog']:visible:has-text("Create new folder")...` | `<crf-uic-create-folder>` host tag has no `data-test-id` — [survey-header.component.html](/libs/survey-mod-lib/src/lib/features/build-survey/components/survey-header/survey-header.component.html:85) (note: the equivalent dialog on the My Assets page already has `data-test-id="create-folder-dialog"`, see [my-assets-page.component.html](/libs/survey-mod-lib/src/lib/features/my-assets/components/my-assets-page.component.html:189)) |
-| survey-builder.locator.json | createNewFolderDialogNameInput | `input:visible >> nth=0` | shared library — internal to `<crf-uic-create-folder>` |
-| survey-builder.locator.json | createNewFolderDialogCreateButton | `role=button[name="Create"]` | shared library — internal to `<crf-uic-create-folder>` |
-| survey-builder.locator.json | createNewFolderDialogCloseButton | `role=button[name="Close"]` | shared library — internal to `<crf-uic-create-folder>` |
-| survey-builder.locator.json | locationDialogFolderRow | `role=treeitem` | shared library — internal to `<crf-uic-save-a-copy>` |
-| survey-builder.locator.json | locationDialogFolderByName | `role=treeitem[name*="${text}"]` | shared library — internal to `<crf-uic-save-a-copy>` |
-| survey-builder.locator.json | validatingSurveyToastText | `text="Validating your survey" >> nth=0` | shared library — dynamic toast via `ToastService.InsertToast` (`containerClass: 'survey-action-toast'`), [validation.service.ts](/libs/survey-mod-lib/src/lib/features/build-survey/services/validation.service.ts:420) |
-| survey-builder.locator.json | changesRecommendedToastText | `text="Changes recommended" >> nth=0` | shared library — same toast mechanism as above |
-| survey-builder.locator.json | validationCompleteToastText | `text="Validation complete" >> nth=0` | shared library — same toast mechanism |
-| survey-builder.locator.json | changesNeededToastText | `text="Changes needed" >> nth=0` | shared library — same toast mechanism |
-| survey-builder.locator.json | recommendationTagText | `text=/\d+ recommendation/i >> nth=0` | shared library — same toast mechanism |
-| survey-builder.locator.json | saveDraftSuccessToast | `Survey saved as draft successfully` | shared library — dynamic toast via `ToastService.InsertToast` (`SURVEYMOD_DRAFT_SAVED`), [survey-header.component.ts](/libs/survey-mod-lib/src/lib/features/build-survey/components/survey-header/survey-header.component.ts:164) |
-| survey-builder.locator.json | survey-action-toast | `.survey-action-toast` | shared library — toast `containerClass`, not a template element; set in [survey-header.component.ts](/libs/survey-mod-lib/src/lib/features/build-survey/components/survey-header/survey-header.component.ts:168) and [survey-publish-popup.component.ts](/libs/survey-mod-lib/src/lib/features/build-survey/components/survey-publish-popup/survey-publish-popup.component.ts:73) |
-| select-panelist.locator.json | checkboxLabel | `div.item-container:has-text('${text}') niq-checkbox >> nth=0` | shared library — external panelist picker (`crf-data-selector-panel-v2` / `re-dataset-picker`); `item-container` not found anywhere in `libs/**/*.html` |
-| select-panelist.locator.json | selectedOption | `[data-cy='Selected-option']` | shared library — uses `data-cy`, not `data-test-id`; not found in `libs/**/*.html` |
-| select-panelist.locator.json | buildSurveyPageHeading | `text= Build Survey >>nth=0` | `<niq-step>` renders `{{ step.label \| translate }}` (`SURVEYMOD_BUILD_SURVEY`) with no `data-test-id` — [crf-survey-wrapper.component.html](/libs/survey-mod-lib/src/lib/shared/components/crf-survey-wrapper/crf-survey-wrapper.component.html:4) |
-| select-panelist.locator.json | productOfferingModal | `.ds-picker-container.ds-picker-type-selection` | shared library — external dataset/offering picker modal (`re-dataset-picker`); class not found in `libs/**/*.html` |
-| select-panelist.locator.json | filterValidationMessage | `crf-data-selector-panel-v2 >> text=/Please select 1\|Looking good!\|Please remove 1/ >> visible=true >> nth=0` | shared library — external `crf-data-selector-panel-v2` component |
-| select-panelist.locator.json | filterCounter | `crf-data-selector-panel-v2 >> text=/\b\d+\/\d+\b/ >> visible=true >> nth=0` | shared library — external `crf-data-selector-panel-v2` component |
-| my-assets.locator.json | viewAllSurveysLink | `.view-all-link:has-text("View all surveys") >> nth=0` | `<niq-link class="view-all-link">` has no `data-test-id` — [survey-homepage.component.html](/libs/survey-mod-lib/src/lib/features/survey-home/components/survey-homepage/survey-homepage.component.html:14) |
-| login.locator.json | userName | `[data-id='username-input']` | external identity-provider login page — not in this repo (`data-id`, not `data-test-id`) |
-| login.locator.json | nextButton | `role=button[name="Next"]` | external identity-provider login page — not in this repo |
-| login.locator.json | password | `[data-id='password-input']` | external identity-provider login page — not in this repo |
-| login.locator.json | verifyButton | `role=button[name="Verify"]` | external identity-provider login page — not in this repo |
-| feature-toggle.locator.json | surveyModernizationFmsRow | `tr:has(td:text-is("Enable Survey Modernization in FMS"))` | external FMS admin page (`report/featuretoggle`) — not in this repo |
-| feature-toggle.locator.json | surveyModernizationFmsSwitch | `tr:has(td:text-is("Enable Survey Modernization in FMS")) input[role='switch']` | external FMS admin page — not in this repo |
-| feature-toggle.locator.json | surveyModernizationFmsSwitchLabel | `tr:has(td:text-is("Enable Survey Modernization in FMS")) label.switch` | external FMS admin page — not in this repo |
-| start-from-scratch.locator.json | productOfferingHeading | `.ds-picker-container.ds-picker-type-selection` | shared library — external dataset/offering picker modal; class not found in `libs/**/*.html` |
-| start-with-prompt.locator.json | datasetByText | `${text}` | shared library — generic text match inside the external dataset picker (`re-dataset-picker` / `crf-data-selector-panel-v2`) |
-| start-with-prompt.locator.json | optiqHeading | `Let's get you started with Optiq!` | not found anywhere in `libs/**/*.html` (or any `.ts`/translation source in this repo) — no component location to attach a test-id to |
-
-### UNUSED — never referenced from `e2e/page-objects` or `e2e/tests`
-
-| file | elementName | current selector | data-test-id (or HTML file:line) |
-|---|---|---|---|
-| survey-builder.locator.json | optionInputByLabel | `role=textbox[name="${text}"] >> nth=0` | n/a (role-based, no test-id) |
-| survey-builder.locator.json | savedAssetGridcellByTitle | `role=gridcell[name="${text}"]` | n/a (role-based, no test-id) |
-| survey-builder.locator.json | confirmPublishButton | `[data-test-id='-footer'] >> role=button[name="Publish survey"]` | already data-test-id-based (`-footer` ancestor), superseded by `reviewDialogPublishButton` (`confirm-publish`) |
-| survey-builder.locator.json | publish-success-toast | `Survey published successfully` | shared library — toast via `SURVEYMOD_SURVEY_PUBLISHED`, [survey-publish-popup.component.ts](/libs/survey-mod-lib/src/lib/features/build-survey/components/survey-publish-popup/survey-publish-popup.component.ts:73) |
-| my-assets.locator.json | surveyGridTitle | `[data-test-id='survey-grid-title']` | survey-grid-title — [my-assets-page.component.html](/libs/survey-mod-lib/src/lib/features/my-assets/components/my-assets-page.component.html:66) (superseded by `surveyGridTitleByText`) |
-| profile.locator.json | profileLanguageSettingsInput | `[data-test-id='profile-display-setting'] [data-test-id='profile-display-setting-lang-input']` | already data-test-id-based; duplicate of `profileLanguageInput` |
-| profile.locator.json | languageOptions | `[data-test-id^='profile-language-drp-down-value-']` | already data-test-id-based; superseded by `languageOption` (parameterized) |
-
-## Phase 2 - Done
-
-Applied the Group 2 ("TEST-ID EXISTS, NOT USED") fixes and removed the UNUSED locators identified in Phase 1. `elementName` values were kept unchanged throughout.
-
-### selectorValue updated to use the existing data-test-id (selectorType set to `playwrights`)
-
-| file | elementName | new selectorValue |
-|---|---|---|
-| survey-builder.locator.json | reviewSurveyDetailsDialog | `[data-test-id='publish-survey-dialog']` |
-| survey-builder.locator.json | publishSurveyTitle | `[data-test-id='publish-survey-title']` |
-| survey-builder.locator.json | publishQuestionSummary | `[data-test-id='publish-question-summary']` |
-| survey-builder.locator.json | publish-response-count-text | `[data-test-id='publish-review-details']` |
-| survey-builder.locator.json | publishEditSurveyButton | `[data-test-id='publish-edit-survey']` |
-| survey-builder.locator.json | questionTextDisplay | `[data-test-id^='question-text-']:not([data-test-id^='question-text-input'])` |
-| select-panelist.locator.json | searchForPanelistsButton | `[data-test-id='search-panelists']` |
-| select-panelist.locator.json | selectDatasetButton | `[data-test-id='select-dataset-button']` |
-| select-panelist.locator.json | eligibilityMessage | `[data-test-id='panelist-eligibility-message']` |
-| select-panelist.locator.json | responsesCreditMessage | `[data-test-id='responses-credit-message']` |
-| select-panelist.locator.json | footerSelectedValue | `[data-test-id='dataset-footer-selected-value']` |
-| start-with-prompt.locator.json | questionCountError | `[data-test-id='question-count-error']` |
-
-### Unused locators deleted
-
-| file | elementName |
-|---|---|
-| survey-builder.locator.json | optionInputByLabel |
-| survey-builder.locator.json | savedAssetGridcellByTitle |
-| survey-builder.locator.json | confirmPublishButton |
-| survey-builder.locator.json | publish-success-toast |
-| my-assets.locator.json | surveyGridTitle |
-| profile.locator.json | profileLanguageSettingsInput |
-| profile.locator.json | languageOptions |
-
-Nothing else was changed: all other `elementName`s, `selectorType`s, and `selectorValue`s in the five files are untouched, and no `e2e/page-objects` or `e2e/tests` files were modified.
-
-## Build Survey - Investigation
-
-### List 1 - English-text locators
-
-| file | elementName | current selector | data-test-id on target (html file:line) |
-|---|---|---|---|
-| survey-builder.locator.json | maxOptionsMessageText | `text="You have already reached the maximum number of options." >> nth=0` | NO TEST-ID — tooltip is rendered by the shared `niqTooltip` directive (`'SURVEYMOD_MAXIMUM_OPTIONS_WARNING' \| translate`); only the trigger has `data-test-id="add-option"` — [choice-editor.component.html](/libs/survey-mod-lib/src/lib/features/build-survey/components/question-editor/choice-editor/choice-editor.component.html:30) (tooltip binding at line 36) |
-| survey-builder.locator.json | maxQuestionsMessageText | `You have already reached the maximum number of questions.` (selectorType `text`) | NO TEST-ID — tooltip rendered by `niqTooltip` (`'SURVEYMOD_MAXIMUM_QUESTIONS_WARNING' \| translate`); triggers have `data-test-id="add-question"` — [preview-mode.component.html](/libs/survey-mod-lib/src/lib/features/build-survey/components/preview-mode/preview-mode.component.html:110) (tooltip at line 115) and `[attr.data-test-id]="'duplicate-question-' + …"` — [preview-mode.component.html](/libs/survey-mod-lib/src/lib/features/build-survey/components/preview-mode/preview-mode.component.html:78) (tooltip at line 84) |
-| survey-builder.locator.json | saveDraftSuccessToast | `Survey saved as draft successfully` (selectorType `text`; also used inline via `nativePage.getByText(...)` at [survey-builder.page.ts](/e2e/page-objects/common/survey-builder.page.ts:613)) | NO TEST-ID — dynamic toast, not a template element: `ToastService.InsertToast('success', translate.instant('SURVEYMOD_DRAFT_SAVED'), { containerClass: 'survey-action-toast' })` — [survey-header.component.ts](/libs/survey-mod-lib/src/lib/features/build-survey/components/survey-header/survey-header.component.ts:162) |
-| select-panelist.locator.json | buildSurveyPageHeading | `text= Build Survey >>nth=0` (used by `isBuildSurveyPageLoaded()` on every Build Survey landing) | NO TEST-ID — `<niq-step>{{ step.label \| translate }}</niq-step>` with `label: 'SURVEYMOD_BUILD_SURVEY'` — [crf-survey-wrapper.component.html](/libs/survey-mod-lib/src/lib/shared/components/crf-survey-wrapper/crf-survey-wrapper.component.html:4) (label defined in [crf-survey-wrapper.component.ts](/libs/survey-mod-lib/src/lib/shared/components/crf-survey-wrapper/crf-survey-wrapper.component.ts:32)) |
-
-### List 2 - English expected texts
-
-| file:line | string | translation key (html file:line) |
-|---|---|---|
-| [start-from-scratch.spec.ts:97](/e2e/tests/survey/start-from-scratch.spec.ts:97) | `'Untitled Survey'` (compared to `getSurveyTitleDisplay()`, i.e. `[data-test-id='survey-title']`) | NO KEY — hardcoded, untranslated default: `_title = signal<string>('Untitled Survey')` — [survey.service.ts](/libs/survey-mod-lib/src/lib/features/build-survey/services/survey.service.ts:82) and `untitledName: 'Untitled Survey'` — [build-survey.ts](/libs/survey-mod-lib/src/lib/features/build-survey/models/build-survey.ts:186); rendered as plain `{{ surveyTitle }}` at [survey-header.component.html](/libs/survey-mod-lib/src/lib/features/build-survey/components/survey-header/survey-header.component.html:7) |
-| [build-survey-common-test-cases.ts:41](/e2e/tests/survey/common-test-cases/build-survey-common-test-cases.ts:41) | `'Untitled Survey'` (AI title must differ from it, `expectAiTitle` in TC_AI_07) | NO KEY — same hardcoded default as above ([survey.service.ts](/libs/survey-mod-lib/src/lib/features/build-survey/services/survey.service.ts:82), [survey-header.component.html](/libs/survey-mod-lib/src/lib/features/build-survey/components/survey-header/survey-header.component.html:7)) |
-| [start-with-prompt.spec.ts:142](/e2e/tests/survey/start-with-prompt.spec.ts:142) | `'please enter a value between 3 and 10'` (`errorText.toLowerCase().includes(...)` on `[data-test-id='question-count-error']`, TC_AI_03) | `SURVEYMOD_PLEASE_ENTER_VALUE_BETWEEN` (`\| translate: { min_value, max_value }`) — [question-generator.html](/libs/survey-mod-lib/src/lib/features/build-survey/components/question-generator/question-generator.html:19) |
-
-## Step 1 - Save draft dialog
-
-Goal: make TC_BS_10a ("Save draft with empty title requires a survey name") pass in every locale. The "Save your survey" dialog is the shared library's `crf-uic-save-a-copy` component and has no `data-test-id`, so its title, Save draft button and validation-error text were matched on hardcoded English text. Fixed by reading the text from `localization-data.json` for the current locale, the same `{ text: this.getLocalizedText(key) }` → `${text}` pattern already used for `maxOptionsWarning`/`maxOptionsMessageText`.
-
-### Files changed
-
-- `e2e/test-data/localization-data.json`
-- `e2e/locators/survey/survey-builder.locator.json`
-- `e2e/page-objects/common/survey-builder.page.ts`
-- `e2e/investigation/localization-phase-2.md` (this entry)
-
-`e2e/interfaces/iLocalizationData.ts` (`SurveyLocalizationData`) was **not** edited: it already declares `[key: string]: string | string[] | undefined;`, so the two new fields are type-compatible without any interface change.
-
-### 1. `test-data/localization-data.json`
-
-Added two fields to every one of the 13 locale objects (values exactly as specified):
-
-| field | purpose |
-|---|---|
-| `saveSurveyDialogTitle` | "Save your survey" dialog title, per locale |
-| `saveDraftButton` | "Save draft" accept button inside that dialog, per locale |
-
-| locale | saveSurveyDialogTitle | saveDraftButton |
-|---|---|---|
-| en-US | Save your survey | Save draft |
-| en-GB | Save your survey | Save draft |
-| fr-FR | Enregistrer votre enquête | Enregistrer le brouillon |
-| de-DE | Umfrage speichern | Entwurf speichern |
-| es-ES | Guardar la encuesta | Guardar borrador |
-| it-IT | Salva il sondaggio | Salva bozza |
-| pt-PT | Guardar o seu inquérito | Guardar rascunho |
-| pt-BR | Salvar sua pesquisa | Salvar rascunho |
-| tr-TR | Anketinizi kaydedin | Taslağı kaydet |
-| nl-NL | Uw enquête opslaan | Concept opslaan |
-| ko-KR | 설문조사 저장 | 초안 저장 |
-| zh-TW | 儲存您的問卷 | 儲存草稿 |
-| zh-CN | 保存您的问卷 | 保存草稿 |
-
-### 2. `locators/survey/survey-builder.locator.json` — old → new
-
-| elementName | old `selectorValue` | new `selectorValue` |
-|---|---|---|
-| `saveDraftDialog` | `[role='dialog']:has-text("Save your survey") >> nth=0` | `[role='dialog']:has-text("${text}") >> nth=0` |
-| `saveDraftDialogSaveButton` | `role=button[name="Save draft"] >> nth=0` | `role=button[name="${text}"] >> nth=0` |
-| `saveDraftDialogErrorText` | `text="Survey name is required." >> nth=0` | `text="${text}" >> nth=0` |
-
-No other field (`elementName`, `selectorType`, or any other `selectorValue`) in this file was touched.
-
-### 3. `page-objects/common/survey-builder.page.ts`
-
-**New code added** (next to `getLocalizedText`, no existing method bodies replaced by this addition):
-
-```ts
-/** The "Save your survey" dialog (crf-uic-save-a-copy) has no data-test-id, so its title/save-button/error text are matched by localized text instead. */
-private readonly localizedResourceTextKeys: Partial<Record<string, keyof SurveyLocalizationData>> = {
-  saveDraftDialog: 'saveSurveyDialogTitle',
-  saveDraftDialogSaveButton: 'saveDraftButton',
-  saveDraftDialogErrorText: 'surveyNameRequired',
-};
-
-/** Resolves a resource by name, substituting ${text} with its localized value (same pattern as maxOptionsWarning) for the dialog/button/error resources above; every other resource resolves exactly as this.getResource(name) would. */
-private getLocalizedResource(name: string) {
-  const localizationKey = this.localizedResourceTextKeys[name];
-  if (!localizationKey) {
-    return this.getResource(name);
-  }
-  return this.resourceManager.getMultiDynamicResource(
-    name,
-    { text: this.getLocalizedText(localizationKey) },
-    SURVEY_BUILDER_PAGE_COMPONENT_NAME
-  );
-}
-```
-
-**Why `getLocalizedResource` touches more than 3 lines:** `saveDraftDialog` isn't only read directly — it is also passed as the *dialog* argument into the shared private helpers (`getScopedElement`, `getSaveDraftDialogFolderElement`, `getSaveDraftDialogChild`) that scope every other Save-draft-dialog child locator (Cancel button, folder tree, My Assets arrow, Create-new-folder link, etc.), all of which are exercised inside TC_BS_10a. Leaving those call sites on the plain, now-template-only `${text}` selector would have made them fail to find the dialog in every locale (including en-US, since the literal string `${text}` no longer matches real text). So every existing call site that resolved `'saveDraftDialog'`, `'saveDraftDialogSaveButton'`, or `'saveDraftDialogErrorText'` via `this.getResource(...)` was switched to `this.getLocalizedResource(...)`; no other resource name, method name, or behavior was changed, and `publishLocationDialog` / `createNewFolderDialog` (which still pass through `getScopedElement`) are unaffected because they fall through to the same plain `this.getResource(name)` as before.
-
-**Call sites updated (method name unchanged, only the resource lookup call inside each body changed):**
-
-| method | old | new |
-|---|---|---|
-| `isSaveDraftDialogClosed` | `this.webActionHandler.getWebElement(this.getResource('saveDraftDialog'))` | `this.webActionHandler.getWebElement(this.getLocalizedResource('saveDraftDialog'))` |
-| `getSaveDraftDialogFolderElement` (private) | `const dialog = this.getResource('saveDraftDialog');` | `const dialog = this.getLocalizedResource('saveDraftDialog');` |
-| `getSaveDraftDialogChild` (private) | `this.getResource('saveDraftDialog')` and `this.getResource(resourceName)` | `this.getLocalizedResource('saveDraftDialog')` and `this.getLocalizedResource(resourceName)` |
-| `isSaveDraftDialogVisible` | `this.webActionHandler.getWebElement(this.getResource('saveDraftDialog'))` | `this.webActionHandler.getWebElement(this.getLocalizedResource('saveDraftDialog'))` |
-| `getScopedElement` (private, shared with `publishLocationDialog`/`createNewFolderDialog` callers) | `const dialog = this.getResource(dialogResourceName);` | `const dialog = this.getLocalizedResource(dialogResourceName);` |
-
-`getSaveDraftDialogChild`'s second line change (`this.getLocalizedResource(resourceName)`) is what makes `isSaveDraftDialogValidationErrorVisible()` (reads `saveDraftDialogErrorText`) and `isSaveDraftDialogSaveButtonDisabled()` / `clickSaveDraftDialogSaveButton()` (read `saveDraftDialogSaveButton`) pick up the localized text; those three methods' own bodies were not otherwise touched.
-
-No other method, locator name, or test file was modified.
-
-## Step 2 - Remaining Save draft and Validate locators
-
-Goal: get `start-from-scratch.spec.ts` running up to TC_BS_16/18 Publish in every locale, the same as en-US. The it-IT run was failing at the Save-dialog Cancel button and further Save-draft/Validate steps because those locators still matched English text (or an English-only button name that doesn't exist once the dialog text is localized). Publish locators (`publishLocationDialog`, `dialogContinueButton`, `createNewFolderLink`, `createNewFolderInLocationButton`, `publish-*`) and `saveDraftDialogMyAssetsFolder` / `saveDraftDialogMyAssetsArrow` ("My Assets" is not translated) were left untouched, per scope.
-
-### Files changed
-
-- `e2e/test-data/localization-data.json`
-- `e2e/locators/survey/survey-builder.locator.json`
-- `e2e/page-objects/common/survey-builder.page.ts`
-- `e2e/investigation/localization-phase-2.md` (this entry)
-
-### 1. `test-data/localization-data.json`
-
-Added 8 fields to every one of the 13 locale objects (values exactly as specified): `createNewFolder`, `createButton`, `draftSavedToast`, `validatingSurveyToast`, `changesRecommendedToast`, `validationCompleteToast`, `changesNeededToast`, `recommendationTag`.
-
-| locale | createNewFolder | createButton | draftSavedToast | validatingSurveyToast | changesRecommendedToast | validationCompleteToast | changesNeededToast | recommendationTag |
-|---|---|---|---|---|---|---|---|---|
-| en-US | Create new folder | Create | Survey saved as draft successfully | Validating your survey | Changes recommended | Validation complete | Changes needed | {{count}} recommendation |
-| en-GB | Create new folder | Create | Survey saved as a draft successfully | Validating your survey | Changes recommended | Validation complete | Changes needed | {{count}} recommendation |
-| fr-FR | Créer un dossier | Créer | L'enquête a bien été enregistrée en tant que brouillon | Validation de votre questionnaire en cours | Modifications recommandées | Validation terminée | Modifications requises | {{count}} recommandation |
-| de-DE | Neuen Ordner erstellen | Erstellen | Die Umfrage wurde erfolgreich als Entwurf gespeichert | Ihre Umfrage wird validiert | Änderungen empfohlen | Validierung abgeschlossen | Änderungen erforderlich | {{count}} Empfehlung |
-| es-ES | Crear carpeta | Crear | La encuesta se ha guardado como borrador correctamente | Validando tu encuesta | Cambios recomendados | Validación completada | Cambios necesarios | {{count}} recomendación |
-| it-IT | Crea nuova cartella | Crea | Il sondaggio è stato salvato come bozza | Convalida del questionario in corso | Modifiche consigliate | Convalida completata | Modifiche necessarie | {{count}} raccomandazione |
-| pt-PT | Criar nova pasta | Criar | O inquérito foi guardado como rascunho com êxito | A validar o seu questionário | Alterações recomendadas | Validação concluída | Alterações necessárias | {{count}} recomendação |
-| pt-BR | Criar nova pasta | Criar | A pesquisa foi salva como rascunho | Validando sua pesquisa | Alterações recomendadas | Validação concluída | Alterações necessárias | {{count}} recomendação |
-| tr-TR | Yeni klasör oluştur | Oluştur | Anket taslak olarak kaydedildi | Anketiniz doğrulanıyor | Değişiklik öneriliyor | Doğrulama tamamlandı | Değişiklik gerekli | {{count}} öneri |
-| nl-NL | Nieuwe map maken | Maken | De enquête is opgeslagen als concept | Uw enquête wordt gevalideerd | Wijzigingen aanbevolen | Validatie voltooid | Wijzigingen vereist | {{count}} aanbeveling |
-| ko-KR | 새 폴더 만들기 | 생성 | 설문조사가 초안으로 저장되었습니다 | 설문을 검증하는 중입니다 | 변경 권장 | 유효성 검사 완료 | 변경 필요 | {{count}}개 권장 사항 |
-| zh-TW | 建立新資料夾 | 建立 | 問卷已成功儲存為草稿 | 正在驗證您的問卷 | 建議修改 | 驗證完成 | 需要修改 | {{count}} 項建議 |
-| zh-CN | 新建文件夹 | 创建 | 问卷已成功保存为草稿 | 正在验证您的问卷 | 建议修改 | 验证完成 | 需要修改 | {{count}} 条建议 |
-
-`interfaces/iLocalizationData.ts` was again **not** edited, for the same reason as Step 1 (the index signature already covers these keys).
-
-### 2. `locators/survey/survey-builder.locator.json` — old → new
-
-#### a) Resolved from the language file (Step 1 pattern)
-
-| elementName | old `selectorValue` | new `selectorValue` | localization field |
-|---|---|---|---|
-| `saveDraftDialogCreateNewFolderLink` | `text=/^Create new folder/ >> nth=0` | `text=/^(${text}\|Create new folder in location)/ >> nth=0` | `createNewFolder` (English "Create new folder in location" kept as a literal alternative — it has no translation key, shown when a folder is already selected) |
-| `createNewFolderDialogCreateButton` | `role=button[name="Create"]` | `role=button[name="${text}"]` | `createButton` |
-| `saveDraftSuccessToast` | `Survey saved as draft successfully` (selectorType `text`) | `${text}` (selectorType `text`, unchanged) | `draftSavedToast` |
-| `validatingSurveyToastText` | `text="Validating your survey" >> nth=0` | `text="${text}" >> nth=0` | `validatingSurveyToast` |
-| `changesRecommendedToastText` | `text="Changes recommended" >> nth=0` | `text="${text}" >> nth=0` | `changesRecommendedToast` |
-| `validationCompleteToastText` | `text="Validation complete" >> nth=0` | `text="${text}" >> nth=0` | `validationCompleteToast` |
-| `changesNeededToastText` | `text="Changes needed" >> nth=0` | `text="${text}" >> nth=0` | `changesNeededToast` |
-| `recommendationTagText` | `text=/\d+ recommendation/i >> nth=0` | `text=/${text}/i >> nth=0` | `recommendationTag`, with `{{count}}` replaced by `\d+` in the page object (regex, not plain text substitution) |
-| `createNewFolderDialog` | `[role='dialog']:visible:has-text("Create new folder"):not(:has-text("Save your survey")):not(:has-text("Publish your survey")) >> nth=0` | `[role='dialog']:visible:has-text("${createFolderText}"):not(:has-text("${saveDialogTitleText}")):not(:has-text("Publish your survey")) >> nth=0` | `createFolderText` = `createNewFolder`, `saveDialogTitleText` = `saveSurveyDialogTitle` (two independent placeholders via `getMultiDynamicResource`); `"Publish your survey"` kept as the literal en-US string — Publish is out of scope |
-
-#### b) Position inside the already-scoped dialog (no text, no localization field)
-
-| elementName | old `selectorValue` | new `selectorValue` |
-|---|---|---|
-| `saveDraftDialogCancelButton` | `role=button[name="Cancel"] >> nth=0` | `role=button >> nth=-2` |
-| `saveDraftDialogNameInput` | `role=textbox[name="Name"]` | `role=textbox >> nth=0` |
-| `createNewFolderDialogCloseButton` | `role=button[name="Close"]` | `role=button >> nth=0` |
-
-No other `elementName`, `selectorType`, or other `selectorValue` in this file was touched (in particular `publishLocationDialog`, `dialogContinueButton`, `createNewFolderLink`, `createNewFolderInLocationButton`, every `publish-*` entry, `saveDraftDialogMyAssetsFolder`, and `saveDraftDialogMyAssetsArrow` are unchanged).
-
-### 3. `page-objects/common/survey-builder.page.ts`
-
-**`localizedResourceTextKeys` extended** with the single-`${text}` resources from 2a (type widened from `Partial<Record<string, keyof SurveyLocalizationData>>` to `Partial<Record<string, keyof SurveyLocalizationData | (() => string)>>` to allow `recommendationTagText`'s transform):
-
-```ts
-private readonly localizedResourceTextKeys: Partial<Record<string, keyof SurveyLocalizationData | (() => string)>> = {
-  saveDraftDialog: 'saveSurveyDialogTitle',
-  saveDraftDialogSaveButton: 'saveDraftButton',
-  saveDraftDialogErrorText: 'surveyNameRequired',
-  saveDraftDialogCreateNewFolderLink: 'createNewFolder',
-  createNewFolderDialogCreateButton: 'createButton',
-  saveDraftSuccessToast: 'draftSavedToast',
-  validatingSurveyToastText: 'validatingSurveyToast',
-  changesRecommendedToastText: 'changesRecommendedToast',
-  validationCompleteToastText: 'validationCompleteToast',
-  changesNeededToastText: 'changesNeededToast',
-  // recommendationTag is "{{count}} recommendation"; the toast text is a count followed by the word, so {{count}} becomes \d+ for the regex match.
-  recommendationTagText: () => this.getLocalizedText('recommendationTag').replace('{{count}}', '\\d+'),
-};
-```
-
-**`getLocalizedResource` extended** with a dedicated branch for `createNewFolderDialog` (two independent placeholders, so it cannot use the single-`{ text }` path) ahead of the existing dictionary lookup, and the dictionary lookup itself now supports a function value (for `recommendationTagText`'s transform) in addition to a plain field name:
-
-```ts
-private getLocalizedResource(name: string) {
-  if (name === 'createNewFolderDialog') {
-    return this.resourceManager.getMultiDynamicResource(
-      name,
-      {
-        createFolderText: this.getLocalizedText('createNewFolder'),
-        saveDialogTitleText: this.getLocalizedText('saveSurveyDialogTitle'),
-      },
-      SURVEY_BUILDER_PAGE_COMPONENT_NAME
-    );
-  }
-  const localizationKey = this.localizedResourceTextKeys[name];
-  if (!localizationKey) {
-    return this.getResource(name);
-  }
-  const text = typeof localizationKey === 'function' ? localizationKey() : this.getLocalizedText(localizationKey);
-  return this.resourceManager.getMultiDynamicResource(name, { text }, SURVEY_BUILDER_PAGE_COMPONENT_NAME);
-}
-```
-
-**`getScopedElement` (private, shared helper):** the *child* resource line was switched from `this.getResource(childResourceName)` to `this.getLocalizedResource(childResourceName)`, in addition to the *dialog* line already switched in Step 1. This was needed because `saveDraftDialogCreateNewFolderLink` (via `clickSaveDraftDialogCreateNewFolderLink()`) and `createNewFolderDialogCreateButton` (via `clickCreateNewFolderDialogCreate()` and `areCreateNewFolderDialogControlsVisible()`) are both passed as the *child* argument to this helper. For every other child name (e.g. `saveDraftDialogCancelButton`, `saveCopyTitleInput`, `dialogContinueButton`, `createNewFolderLink`, `createNewFolderInLocationButton`, `createNewFolderDialogNameInput`, `createNewFolderDialogCloseButton`) `getLocalizedResource` falls through to the same plain `this.getResource(name)` as before, so behavior is unchanged for those.
-
-**Call sites updated (method name unchanged, only the resource lookup call inside each body changed):**
-
-| method | old | new |
-|---|---|---|
-| `saveDraft` | `this.getResource('saveDraftSuccessToast')` (×2, including the inline `nativePage.getByText(...).selectorValue`) | `this.getLocalizedResource('saveDraftSuccessToast')` (×2) |
-| `isDraftSavedToastVisible` | `this.getResource('saveDraftSuccessToast')` | `this.getLocalizedResource('saveDraftSuccessToast')` |
-| `waitForSaveDraftDialogAfterFolderCreate` | `this.getResource('createNewFolderDialog')` | `this.getLocalizedResource('createNewFolderDialog')` |
-| `isCreateNewFolderDialogClosed` | `this.getResource('createNewFolderDialog')` | `this.getLocalizedResource('createNewFolderDialog')` |
-| `isCreateNewFolderDialogVisible` | `this.getResource('createNewFolderDialog')` | `this.getLocalizedResource('createNewFolderDialog')` |
-| `isValidatingToastVisible` | `this.getResource('validatingSurveyToastText')` | `this.getLocalizedResource('validatingSurveyToastText')` |
-| `isChangesRecommendedToastVisible` | `this.getResource('changesRecommendedToastText')` | `this.getLocalizedResource('changesRecommendedToastText')` |
-| `isValidationResultToastVisible` | `this.getResource('validationCompleteToastText')`, `'changesRecommendedToastText'`, `'changesNeededToastText'` | `this.getLocalizedResource(...)` for all three |
-| `isRecommendationTagVisible` | `this.getResource('recommendationTagText')` | `this.getLocalizedResource('recommendationTagText')` |
-| `getValidationOutcome` | `this.getResource('validationCompleteToastText')`, `'changesRecommendedToastText'`, `'changesNeededToastText'` | `this.getLocalizedResource(...)` for all three |
-| `getScopedElement` (private) | `const child = this.getResource(childResourceName);` | `const child = this.getLocalizedResource(childResourceName);` |
-
-`clickSaveDraftDialogCreateNewFolderLink()`, `clickCreateNewFolderDialogCreate()`, and `areCreateNewFolderDialogControlsVisible()` were **not** edited directly — they already called `getScopedElement(...)`, so they pick up the localized text automatically from the `getScopedElement` change above.
-
-The b) locators (`saveDraftDialogCancelButton`, `saveDraftDialogNameInput`, `createNewFolderDialogCloseButton`) needed no page-object change, as instructed — they're read positionally (`role=button >> nth=-2`, `role=textbox >> nth=0`, `role=button >> nth=0`) through the same existing `getScopedElement` / `getSaveDraftDialogChild` calls that were already in place.
-
-No other method, locator name, or test file was modified.
-
-### Needs DevTools check
-
-The following three were changed to position-based selectors per the explicit instruction, but have **not** been confirmed against the real DOM (no dialog markup/screenshot was inspected for this change):
-
-- `saveDraftDialogCancelButton` → `role=button >> nth=-2` (assumes Cancel is always the second-to-last button in the dialog, i.e. immediately before the accept button, with no trailing button after the accept button)
-- `saveDraftDialogNameInput` → `role=textbox >> nth=0` (assumes the Name field is the only/first textbox in the dialog)
-- `createNewFolderDialogCloseButton` → `role=button >> nth=0` (assumes the header Close/X icon is the first button in the dialog, ahead of Cancel/Create)
----------------------------------------------
-
-INCOFORGETECH+yogesh.upadhyay@ENCOPDBANLT0828 UCRT64 ~/projects/disc-fe-omni-survey-mod/e2e (feature/localization-phase-2)
-$ npx playwright test tests/survey/start-from-scratch.spec.ts --project=chromium --workers=1
-◇ injected env (21) from .env // tip: ⌘ multiple files { path: ['.env.local', '.env'] }
-isLambdaTest = false
-◇ injected env (0) from .env // tip: ◈ encrypted .env [www.dotenvx.com]
-Starting global setup...
-Old authentication state deleted.
-Logging in to https://si.connect.nielseniq.io/reportexperience-dev/...
-No auth state found - login required
-Starting login process...
-Checking for Terms & Conditions page...
-Terms page not shown or already accepted, continuing login...
-FMS toggle "Enable Survey Modernization in FMS" was OFF, turned ON successfully
-Login process completed successfully. Landed on https://si.connect.nielseniq.io/reportexperience-dev/survey
-Switching user language to it-IT...
-Current language: 'English (United States)', expected: 'Italian'
-User language set to it-IT.
-Authentication successful. New auth state created.
-Global setup completed. Auth state saved.
-
-Running 37 tests using 1 worker
-
-◇ injected env (0) from .env // tip: ⌘ override existing { override: true }
-isLambdaTest = false
-  ✓   1 …option on the survey home page @StartFromScratch @LandStartFromScratch (15.8s)
-Auth state loaded from storage/auth.json
-  ✓   2 …confirm the Choose a dataset screen @StartFromScratch @DatasetSelection (2.6s)
-  ✓   3 …r Panelists after all 5 filters are set @StartFromScratch @DataSummary (38.4s)
-  ✓   4 …ilder after selecting a response count @StartFromScratch @ResponseCount (4.6s)
-  ✓   5 …Survey page after proceeding @StartFromScratch @ProceedToSurveyBuilder (563ms)
-  ✓   6 …itled Survey" and the Add question panel @StartFromScratch @EmptyState (121ms)
-  ✓   7 …ratch › TC_BS_02: Edit survey title @StartFromScratch @EditSurveyTitle (758ms)
-  ✓   8 …: Add a Single Choice question @StartFromScratch @SingleChoiceQuestion (853ms)
-  ✓   9 …dd a Multiple Choice question @StartFromScratch @MultipleChoiceQuestion (4.3s)
-  ✓  10 …ch › TC_BS_03c: Add a Rating question @StartFromScratch @RatingQuestion (3.2s)
-  ✓  11 …scratch › TC_BS_03d: Add an NPS question @StartFromScratch @NPSQuestion (2.7s)
-  ✓  12 …S_03e: Add a Point Scale question @StartFromScratch @PointScaleQuestion (4.2s)
-  ✓  13 …S_03f: Add a Multi Scale question @StartFromScratch @MultiScaleQuestion (3.9s)
-  ✓  14 …appears when the Required toggle is on @StartFromScratch @RequiredStar (19.1s)
-  ✓  15 … Edit question text via the pencil icon @StartFromScratch @EditQuestion (5.9s)
-  ✓  16 … / Save changes on an existing question @StartFromScratch @DiscardSave (26.8s)
-  ✓  17 …Empty question text blocks Save changes @StartFromScratch @DiscardSave (11.2s)
-  ✓  18 …eaves the question count unchanged @StartFromScratch @CancelAddQuestion (2.7s)
-  ✓  19 … TC_BS_15: Drag and drop reorders questions @StartFromScratch @DragDrop (1.9s)
-  ✓  20 …ate a question via hover row actions @StartFromScratch @DeleteDuplicate (2.2s)
-  ✓  21 …04: Options boundary - min 2, max 15 @StartFromScratch @OptionBoundary (31.6s)
-  ✓  22 …ins data and back to Build Survey @StartFromScratch @StepperNavigation (25.6s)
-  ✓  23 …stion and Duplicate with limit message @StartFromScratch @MaxQuestions (19.6s)
-  ✓  24 …e controls, select, delete selected, exit @StartFromScratch @ReviewMode (6.1s)
-  ✓  25 … in the Start From Scratch builder @StartFromScratch @StartFromScratch (276ms)
-  ✓  26 …tion cancel, then add and save one @StartFromScratch @CancelAddQuestion (6.0s)
-  ✓  27 …on then re-add the same type as last @StartFromScratch @DeleteDuplicate (8.5s)
-  ✓  28 …delete all, stay on Build Survey @StartFromScratch @ReviewModeDeleteAll (1.4s)
-  ✓  29 …sabled with fewer than 3 questions @StartFromScratch @ValidateDisabled (277ms)
-  ✓  30 …ns to the previous step from the builder @StartFromScratch @BackButton (599ms)
-  ✓  31 …y and restore at least three questions @StartFromScratch @PublishSetup (40.3s)
-  ✓  32 … empty title requires a survey name @StartFromScratch @SaveDraftDialog (14.2s)
-  ✓  33 …m scratch › TC_BS_10: Save survey as draft @StartFromScratch @SaveDraft (1.3s)
-  ✓  34 …dback when there are recommendations @StartFromScratch @ValidateSurvey (23.5s)
-  ✓  35 … survey returns to Build Survey @StartFromScratch @ReviewSurveyDetails (12.4s)
-     36 …m scratch › TC_BS_16/TC_BS_18: Publish survey @StartFromScratch @PublishSurvey
-Publish request failed with status 400
-Publish request post data: {"surveyId":"svy_B818D19A130D759C8CB54598EA675BAC","name":"Appliance Purchase Feedback Survey","description":"Appliance Purchase Feedback Survey","version":"3","metadata":{"questionTypes":[],"source":"DISCOVER-UI","userPrompts":[]},"reportInfo":{"jobId":"31d1de4d-c976-469d-be64-65652353b226","panelistJobId":"048bda36-3b2c-4465-9c6d-630473a36c02","application":"DISCOVER"},"assetInfo":{"assetId":"US-1232214952740093968","title":"Appliance Purchase Feedback Survey","assetType":"DISCOVERSURVEY","rights":[{"availability":"ADMIN","orderManagementId":"7DBC2CC90CAA4982873B693EA59B2B43","userId":"7F30169CBD5B4B26806431A8E142DFD6"},{"availability":"OWNED","orderManagementId":"7DBC2CC90CAA4982873B693EA59B2B43","userId":"52091a80481c87e399eb17b370004fca"}],"sourceType":"NG2PORTAL","parameters":{"reportType":"layoutEditor","dataViewId":"OrderId_4011"},"launchURL":"survey/results/svy_B818D19A130D759C8CB54598EA675BAC","status":"PUBLISHED"},"locale":"it-IT","createdBy":{"userId":"52091a80481c87e399eb17b370004fca","clientId":"f5bf9f2199a01c13cf825c659ce71218","emailId":"automation1gen@nielseniq.com","applicationId":"7DBC2CC90CAA4982873B693EA59B2B43"},"folder":{"name":"Q4 Appliance Research","folderId":"US-1224737637335924761"},"panelists":{"targetCompletes":250,"maxResponsesPerPanelist":1},"delivery":{"invitesSent":250,"channels":[{"channel":"WEB_LINK","enabled":true,"config":{"slug":"","expiresAt":"2026-12-11T08:10:35.742Z","singleUse":false}}],"schedule":{"openAt":"2026-12-01T08:10:35.742Z","closeAt":"2026-12-11T08:10:35.742Z","timezone":"Asia/Calcutta"}},"questions":[{"id":"q_1","order":"1","type":"STAR_RATING","required":false,"prompt":{"text":"How likely are you to recommend this product to a colleague?","helpText":null},"answerSpec":{"rows":[{"value":"overall_experience","label":"Overall experience"},{"value":"ease_of_use","label":"Ease of use"}]},"validation":{"minValue":1,"maxValue":5}},{"id":"q_2","order":"2","type":"STAR_RATING","required":false,"prompt":{"text":"Rate your experience","helpText":null},"answerSpec":{"rows":[{"value":"overall_experience","label":"Overall experience"},{"value":"ease_of_use","label":"Ease of use"}]},"validation":{"minValue":1,"maxValue":5}},{"id":"q_3","order":"3","type":"STAR_RATING","required":false,"prompt":{"text":"Rate your experience","helpText":null},"answerSpec":{"rows":[{"value":"overall_experience","label":"Overall experience"},{"value":"ease_of_use","label":"Ease of use"}]},"validation":{"minValue":1,"maxValue":5}}]}
-Publish response body: {"code":{"message":"Survey publish failed for surveyId: svy_B818D19A130D759C8CB54598EA675BAC","code":9105,"httpStatus":"BAD_REQUEST"},"errorMessage":"Survey publish failed for surveyId: svy_B818D19A130D759C8CB54598EA675BAC","transactionId":"7C3ECD7875D344D989FA0FE399EFB024","timeMillis":2628}
-  ✘  36 …ch › TC_BS_16/TC_BS_18: Publish survey @StartFromScratch @PublishSurvey (1.5m)
-  -  37 …c: Saved folder and survey are listed in My assets @StartFromScratch @MyAssets
-[global-teardown] Resetting user language from it-IT to en-US...
-Auth state loaded from storage/auth.json
-Current language: 'Italian', expected: 'English (United States)'
-[global-teardown] User language reset to en-US.
-
-
-  1) [chromium] › tests\survey\common-test-cases\build-survey-common-test-cases.ts:430:3 › Start from scratch › TC_BS_16/TC_BS_18: Publish survey @StartFromScratch @PublishSurvey 
-
-    Error: Failed to verify publish succeeded: Timed out waiting for navigation to /my-assets after Confirm (url: https://si.connect.nielseniq.io/reportexperience-dev/survey/build-survey/svy_B818D19A130D759C8CB54598EA675BAC, elapsed: 64.2s, .survey-action-toast text: none visible)
-
-       at ..\page-objects\common\survey-builder.page.ts:1743
-
-      1741 |       );
-      1742 |     } catch (error) {
-    > 1743 |       throw new Error(`Failed to verify publish succeeded: ${error instanceof Error ? error.message : error}`);
-           |             ^
-      1744 |     }
-      1745 |   }
-      1746 |
-        at SurveyBuilderPage.verifyPublishSucceeded (C:\Users\yogesh.upadhyay\projects\disc-fe-omni-survey-mod\e2e\page-objects\common\survey-builder.page.ts:1743:13)
-        at C:\Users\yogesh.upadhyay\projects\disc-fe-omni-survey-mod\e2e\tests\survey\common-test-cases\build-survey-common-test-cases.ts:477:35
-
-    attachment #1: screenshot (image/png) ─────────────────────────────────────────────
-    test-results\survey-start-from-scratch--2bbf6--16-TC-BS-18-Publish-survey-chromium\test-failed-1.png
-    ───────────────────────────────────────────────────────────────────────────────────
-
-    Error Context: test-results\survey-start-from-scratch--2bbf6--16-TC-BS-18-Publish-survey-chromium\error-context.md
-
-    attachment #3: start-from-scratch-video (video/webm) ──────────────────────────────
-    test-results\survey-start-from-scratch--2bbf6--16-TC-BS-18-Publish-survey-chromium\attachments\start-from-scratch-video-149fe0ba91595615e1f0463915d2e4b1d806a50f.webm
-    ───────────────────────────────────────────────────────────────────────────────────
-
-    Error Context: test-results\survey-start-from-scratch--2bbf6--16-TC-BS-18-Publish-survey-chromium\error-context.md
-
-    attachment #5: trace (application/zip) ────────────────────────────────────────────
-    test-results\survey-start-from-scratch--2bbf6--16-TC-BS-18-Publish-survey-chromium\trace.zip
-    Usage:
-
-        npx playwright show-trace test-results\survey-start-from-scratch--2bbf6--16-TC-BS-18-Publish-survey-chromium\trace.zip
-
-    ───────────────────────────────────────────────────────────────────────────────────
-
-  1 failed
-    [chromium] › tests\survey\common-test-cases\build-survey-common-test-cases.ts:430:3 › Start from scratch › TC_BS_16/TC_BS_18: Publish survey @StartFromScratch @PublishSurvey 
-  1 skipped
-  35 passed (9.3m)
--------------------------------
-TC_BS_16/TC_BS_18: Publish survey
-survey/common-test-cases/build-survey-common-test-cases.ts:430
-1.5m
-chromiumStartFromScratchPublishSurvey
-serial
-Copy prompt
-Error: Failed to verify publish succeeded: Timed out waiting for navigation to /my-assets after Confirm (url: https://si.connect.nielseniq.io/reportexperience-dev/survey/build-survey/svy_B818D19A130D759C8CB54598EA675BAC, elapsed: 64.2s, .survey-action-toast text: none visible)
-
-   at ..\page-objects\common\survey-builder.page.ts:1743
-
-  1741 |       );
-  1742 |     } catch (error) {
-> 1743 |       throw new Error(`Failed to verify publish succeeded: ${error instanceof Error ? error.message : error}`);
-       |             ^
-  1744 |     }
-  1745 |   }
-  1746 |
-    at SurveyBuilderPage.verifyPublishSucceeded (C:\Users\yogesh.upadhyay\projects\disc-fe-omni-survey-mod\e2e\page-objects\common\survey-builder.page.ts:1743:13)
-    at C:\Users\yogesh.upadhyay\projects\disc-fe-omni-survey-mod\e2e\tests\survey\common-test-cases\build-survey-common-test-cases.ts:477:35
-Filter steps
-Before Hooks
-11ms
-Wait for selector locator('[data-test-id=\'validate-survey\']')— ../node_modules/@gfk/gta/core/web/webElement.ts:587
-5.1s
-Wait for selector locator('[data-test-id=\'-close-button\']').visible().first()— ../page-objects/common/survey-builder.page.ts:1640
-5.0s
-Wait for selector locator('[data-test-id=\'publish-survey\']')— ../node_modules/@gfk/gta/core/web/webElement.ts:587
-57ms
-Click locator('[data-test-id=\'publish-survey\']')— ../node_modules/@gfk/gta/core/web/webElement.ts:71
-1.2s
-Wait for selector locator('[data-test-id=\'publish-dialog-title\']')— ../node_modules/@gfk/gta/core/web/webElement.ts:587
-580ms
-Wait for selector locator('[data-test-id=\'publish-survey-title\']')— ../node_modules/@gfk/gta/core/web/webElement.ts:587
-26ms
-Wait for selector locator('[data-test-id=\'publish-review-details\'] [data-test-id$=\'_Dimension\']').nth(4) ✕ 2— ../node_modules/@gfk/gta/core/web/webElement.ts:587
-97ms
-Wait for selector locator('[data-test-id=\'publish-response-count\']')— ../node_modules/@gfk/gta/core/web/webElement.ts:587
-20ms
-Evaluate locator('[data-test-id^=\'question-number-\'], [data-test-id^=\'reorder-question-\'] .question-number')— ../node_modules/@gfk/gta/core/web/webActions.ts:310
-19ms
-Wait for selector locator('[data-test-id=\'publish-edit-survey\']')— ../node_modules/@gfk/gta/core/web/webElement.ts:587
-17ms
-Click locator('[data-test-id=\'publish-edit-survey\']')— ../node_modules/@gfk/gta/core/web/webElement.ts:71
-87ms
-Wait for selector locator('[data-test-id=\'publish-dialog-title\']')— ../node_modules/@gfk/gta/core/web/webElement.ts:789
-293ms
-Wait for selector locator('[data-test-id=\'back-to-panelist-selection\']')— ../node_modules/@gfk/gta/core/web/webElement.ts:789
-92ms
-Wait for selector locator('[data-test-id=\'back-to-panelist-selection\']')— ../node_modules/@gfk/gta/core/web/webElement.ts:587
-166ms
-Wait for selector locator('[data-test-id=\'question-text-1\']')— ../node_modules/@gfk/gta/core/web/webElement.ts:587
-19ms
-Wait for selector locator('[data-test-id^=\'question-row-\']').first()— ../node_modules/@gfk/gta/core/web/webElement.ts:587
-18ms
-Hover locator('[data-test-id^=\'question-row-\']').first()— ../node_modules/@gfk/gta/core/web/webElement.ts:832
-66ms
-Wait for selector locator('niq-icon-button[data-test-id^=\'edit-question-\']').first()— ../node_modules/@gfk/gta/core/web/webElement.ts:587
-48ms
-Click locator('niq-icon-button[data-test-id^=\'edit-question-\']').first()— ../node_modules/@gfk/gta/core/web/webElement.ts:71
-132ms
-Wait for selector locator('[data-test-id=\'save-question-changes\']')— ../node_modules/@gfk/gta/core/web/webElement.ts:587
-28ms
-Wait for selector locator('[data-test-id^=\'question-row-\']').first().locator('survey-question-editor input:is([data-test-id$=\'-input\'], [data-test-id^=\'question-text-input\']):visible').first()— ../node_modules/@gfk/gta/core/web/webElement.ts:587
-16ms
-Fill "How likely are you to recommend this product to a colleague?" locator('[data-test-id^=\'question-row-\']').first().locator('survey-question-editor input:is([data-test-id$=\'-input\'], [data-test-id^=\'question-text-input\']):visible').first()— ../node_modules/@gfk/gta/core/web/webElement.ts:138
-39ms
-Wait for selector locator('[data-test-id^=\'question-row-\']').first().locator('[data-test-id=\'save-question-changes\']:visible')— ../node_modules/@gfk/gta/core/web/webElement.ts:587
-33ms
-Click locator('[data-test-id^=\'question-row-\']').first().locator('[data-test-id=\'save-question-changes\']:visible')— ../node_modules/@gfk/gta/core/web/webElement.ts:71
-77ms
-Wait for selector locator('[data-test-id^=\'question-row-\']').first().locator('[data-test-id=\'save-question-changes\']:visible')— ../node_modules/@gfk/gta/core/web/webElement.ts:587
-5.2s
-Wait for selector locator('[data-test-id=\'question-text-1\']')— ../node_modules/@gfk/gta/core/web/webElement.ts:587
-15ms
-Wait for selector locator('[data-test-id=\'-close-button\']').visible().first()— ../page-objects/common/survey-builder.page.ts:1640
-22ms
-Click locator('[data-test-id=\'-close-button\']').visible().first()— ../page-objects/common/survey-builder.page.ts:1641
-47ms
-Wait for selector locator('[data-test-id=\'validate-survey\']') ✕ 2— ../node_modules/@gfk/gta/core/web/webElement.ts:587
-129ms
-Click locator('[data-test-id=\'validate-survey\']')— ../node_modules/@gfk/gta/core/web/webElement.ts:71
-156ms
-Wait for selector locator('[data-test-id=\'survey-validation-loader\']')— ../page-objects/common/survey-builder.page.ts:1555
-6.1s
-Wait for selector locator('[data-test-id=\'-close-button\']').visible().first()— ../page-objects/common/survey-builder.page.ts:1640
-62ms
-Click locator('[data-test-id=\'-close-button\']').visible().first()— ../page-objects/common/survey-builder.page.ts:1641
-72ms
-Wait for selector locator('[data-test-id=\'publish-survey\']')— ../node_modules/@gfk/gta/core/web/webElement.ts:587
-46ms
-Click locator('[data-test-id=\'publish-survey\']')— ../node_modules/@gfk/gta/core/web/webElement.ts:71
-320ms
-Wait for selector locator('[data-test-id=\'publish-dialog-title\']')— ../node_modules/@gfk/gta/core/web/webElement.ts:587
-117ms
-Wait for selector locator('[data-test-id=\'publish-question-summary\']')— ../node_modules/@gfk/gta/core/web/webElement.ts:587
-488ms
-Wait for selector locator('[data-test-id=\'publish-dialog-title\']') ✕ 2— ../node_modules/@gfk/gta/core/web/webElement.ts:587
-42ms
-Wait for selector locator('[data-test-id=\'confirm-publish\']')— ../node_modules/@gfk/gta/core/web/webElement.ts:587
-15ms
-Click locator('[data-test-id=\'confirm-publish\']')— ../node_modules/@gfk/gta/core/web/webElement.ts:71
-100ms
-Wait for selector locator('[data-test-id=\'publishing-survey-loader\']') ✕ 2— ../node_modules/@gfk/gta/core/web/webElement.ts:587
-274ms
-Wait for selector locator('.survey-action-toast')— ../node_modules/@gfk/gta/core/web/webElement.ts:587
-3.1s
-After Hooks
-4.1s
-Worker Cleanup
-2ms
+Key	Value (EN_US)	Translation EN_GB	Translation FR_FR	Translation IT_IT	Translation ES_ES	Translation DE_DE	Translation PT_PT	Translation KO_KR	Translation NL_NL	Translation PT_BR	Translation TR_TR	Translation ZH_TW	Translation ZH_CN	Polish
+SURVEYMOD_SURVEYS_LABEL	Surveys	Surveys	Questionnaires	Questionari	Encuestas	Umfragen	Questionários	설문	Enquêtes	Pesquisas	Anketler	問卷	问卷	Ankiety
+SURVEYMOD_SURVEY_CREDITS	Survey Credits	Survey Credits	Crédits de questionnaire	Crediti questionario	Créditos de encuesta	Umfrage-Credits	Créditos de questionário	설문 크레딧	Enquête-credits	Créditos de pesquisa	Anket kredisi	問卷點數	问卷点数	Punkty ankiety
+SURVEYMOD_WELCOME_BACK	Welcome back, let's catch up	Welcome back, let's catch up	Bon retour, voyons ce qui s'est passé	Bentornato, facciamo il punto	Bienvenido de nuevo, pongámonos al día	Willkommen zurück, lass uns auf den neuesten Stand kommen	Bem-vindo de volta, vamos ver o que há de novo	다시 오셨군요, 최신 현황을 확인해 보세요	Welkom terug, laten we bijpraten	Bem-vindo de volta, vamos nos atualizar	Tekrar hoş geldiniz, güncellemelere bakalım	歡迎回來,讓我們來看看最新動態	欢迎回来，让我们来了解最新动态	Witamy ponownie, sprawdźmy, co nowego
+SURVEYMOD_VIEW_ALL_SURVEYS	View all surveys	View all surveys	Voir tous les questionnaires	Visualizza tutti i questionari	Ver todas las encuestas	Alle Umfragen anzeigen	Ver todos os questionários	모든 설문 보기	Alle enquêtes bekijken	Ver todas as pesquisas	Tüm anketleri görüntüle	查看所有問卷	查看所有问卷	Wyświetl wszystkie ankiety
+SURVEYMOD_WELCOME_START	Welcome, let's get started	Welcome, let's get started	Bienvenue, commençons	Benvenuto, iniziamo	Bienvenido, empecemos	Willkommen, lass uns loslegen	Bem-vindo, vamos começar	환영합니다. 시작해 볼까요	Welkom, laten we beginnen	Bem-vindo, vamos começar	Hoş geldiniz, hadi başlayalım	歡迎,讓我們開始吧	欢迎，让我们开始吧	Witamy, zacznijmy
+SURVEYMOD_SURVEY_PLACEHOLDER	Your surveys will show up here	Your surveys will show up here	Vos questionnaires s'afficheront ici	I tuoi questionari appariranno qui	Tus encuestas aparecerán aquí	Ihre Umfragen werden hier angezeigt	Os seus questionários aparecerão aqui	설문이 여기에 표시됩니다	Uw enquêtes verschijnen hier	Suas pesquisas aparecerão aqui	Anketleriniz burada görünecek	您的問卷將顯示在這裡	您的问卷将显示在这里	Twoje ankiety pojawią się tutaj
+SURVEYMOD_TRACK_RESULTS	Track drafts, responses, and results in one place	Track drafts, responses, and results in one place	Suivez les brouillons, les réponses et les résultats en un seul endroit	Monitora bozze, risposte e risultati in un unico posto	Realiza un seguimiento de borradores, respuestas y resultados en un solo lugar	Verfolgen Sie Entwürfe, Antworten und Ergebnisse an einem Ort	Acompanhe rascunhos, respostas e resultados num único local	초안, 응답 및 결과를 한 곳에서 추적하세요	Bijhouden van concepten, reacties en resultaten op één plek	Acompanhe rascunhos, respostas e resultados em um só lugar	Taslakları, yanıtları ve sonuçları tek bir yerde takip edin	在一處追蹤草稿、回覆和結果	在一处跟踪草稿、回复和结果	Śledź wersje robocze, odpowiedzi i wyniki w jednym miejscu
+SURVEYMOD_OPTIQ_LABEL	Build with Optiq	Build with Optiq	Créer avec Optiq	Crea con Optiq	Crear con Optiq	Mit Optiq erstellen	Criar com o Optiq	Optiq로 구축	Bouwen met Optiq	Criar com o Optiq	Optiq ile oluştur	使用 Optiq 建立	使用 Optiq 创建	Twórz z Optiq
+SURVEYMOD_OPTIQ_DESC	Describe your goal and Optiq will generate your survey	Describe your goal and Optiq will generate your survey	Décrivez votre objectif et Optiq générera votre questionnaire	Descrivi il tuo obiettivo e Optiq genererà il tuo questionario	Describe tu objetivo y Optiq generará tu encuesta	Beschreiben Sie Ihr Ziel und Optiq erstellt Ihre Umfrage	Descreva o seu objetivo e o Optiq irá gerar o seu questionário	목표를 설명하면 Optiq가 설문을 생성해 드립니다	Beschrijf uw doel en Optiq genereert uw enquête	Descreva seu objetivo e o Optiq gerará sua pesquisa	Hedefinizi açıklayın ve Optiq anketinizi oluşturacak	描述您的目標,Optiq 將為您產生問卷	描述您的目标，Optiq 将为您生成问卷	Opisz swój cel, a Optiq wygeneruje Twoją ankietę
+SURVEYMOD_OPTIQ_META	Fully editable before you publish	Fully editable before you publish	Entièrement modifiable avant publication	Completamente modificabile prima della pubblicazione	Totalmente editable antes de publicar	Vollständig bearbeitbar vor der Veröffentlichung	Totalmente editável antes de publicar	게시 전 전체 편집 가능	Volledig bewerkbaar voor publicatie	Totalmente editável antes de publicar	Yayınlamadan önce tamamen düzenlenebilir	發布前可完整編輯	发布前可完整编辑	W pełni edytowalna przed publikacją
+SURVEYMOD_START_SCRATCH_LABEL	Start from scratch	Start from scratch	Commencer de zéro	Inizia da zero	Empezar desde cero	Von Grund auf neu beginnen	Começar do zero	처음부터 시작	Helemaal opnieuw beginnen	Começar do zero	Sıfırdan başla	從零開始	从零开始	Zacznij od zera
+SURVEYMOD_START_SCRATCH_DESC	Build your survey question by question	Build your survey question by question	Créez votre questionnaire question par question	Crea il tuo questionario domanda per domanda	Crea tu encuesta pregunta por pregunta	Erstellen Sie Ihre Umfrage Frage für Frage	Crie o seu questionário pergunta a pergunta	질문별로 설문을 구성하세요	Bouw uw enquête vraag voor vraag	Crie sua pesquisa pergunta por pergunta	Anketinizi soru soru oluşturun	逐題建立您的問卷	逐题创建您的问卷	Twórz ankietę pytanie po pytaniu
+SURVEYMOD_START_SCRATCH_BLANK	Blank survey	Blank survey	Questionnaire vierge	Questionario vuoto	Encuesta en blanco	Leere Umfrage	Questionário em branco	빈 설문	Lege enquête	Pesquisa em branco	Boş anket	空白問卷	空白问卷	Pusta ankieta
+SURVEYMOD_IMPORT_LABEL	Import a survey	Import a survey	Importer un questionnaire	Importa un questionario	Importar una encuesta	Umfrage importieren	Importar um questionário	설문 가져오기	Enquête importeren	Importar uma pesquisa	Anket içe aktar	匯入問卷	导入问卷	Importuj ankietę
+SURVEYMOD_IMPORT_DESC	Bring in a survey from another platform	Bring in a survey from another platform	Importez un questionnaire depuis une autre plateforme	Importa un questionario da un'altra piattaforma	Trae una encuesta de otra plataforma	Importieren Sie eine Umfrage von einer anderen Plattform	Importe um questionário de outra plataforma	다른 플랫폼에서 설문 가져오기	Een enquête importeren van een ander platform	Importe uma pesquisa de outra plataforma	Başka bir platformdan anket getirin	從其他平台匯入問卷	从其他平台导入问卷	Przenieś ankietę z innej platformy
+SURVEYMOD_UPGRADE_PLAN	Upgrade plan	Upgrade plan	Mettre à niveau le plan	Aggiorna piano	Mejorar plan	Plan upgraden	Atualizar plano	플랜 업그레이드	Plan upgraden	Atualizar plano	Planı yükselt	升級方案	升级计划	Uaktualnij plan
+SURVEYMOD_START_QUICK_SURVEY	Start a Quick Survey	Start a Quick Survey	Démarrer un questionnaire rapide	Avvia un questionario rapido	Iniciar una encuesta rápida	Schnellumfrage starten	Iniciar um questionário rápido	빠른 설문 시작	Een snelle enquête starten	Iniciar uma pesquisa rápida	Hızlı anket başlat	開始快速問卷	开始快速问卷	Rozpocznij szybką ankietę
+SURVEYMOD_PREBUILT_SURVEYS	Prebuilt surveys	Prebuilt surveys	Questionnaires préconfigurés	Questionari preimpostati	Encuestas prediseñadas	Vorgefertigte Umfragen	Questionários pré-construídos	사전 구성된 설문	Vooraf gebouwde enquêtes	Pesquisas pré-criadas	Hazır anketler	預建問卷	预建问卷	Gotowe ankiety
+SURVEYMOD_MORE_FROM_SURVEY	More from Survey	More from Survey	Plus de fonctionnalités de questionnaire	Altro dai questionari	Más de encuesta	Mehr von Umfrage	Mais do questionário	설문에서 더 보기	Meer van Enquête	Mais de pesquisa	Anketten daha fazlası	問卷的更多內容	更多问卷功能	Więcej z Ankiety
+SURVEYMOD_HELP_LEARNING	Help & learning	Help & learning	Aide et apprentissage	Guida e apprendimento	Ayuda y aprendizaje	Hilfe & Lernen	Ajuda e aprendizagem	도움말 및 학습	Hulp en leren	Ajuda e aprendizado	Yardım ve öğrenme	說明與學習	帮助与学习	Pomoc i nauka
+SURVEYMOD_STATUS_CREATED	Created	Created	Créé	Creato	Creada	Erstellt	Criado	생성됨	Gemaakt	Criada	Oluşturuldu	已建立	已创建	Utworzona
+SURVEYMOD_STATUS_PUBLISHED	Published	Published	Publié	Pubblicato	Publicada	Veröffentlicht	Publicado	게시됨	Gepubliceerd	Publicada	Yayınlandı	已發布	已发布	Opublikowana
+SURVEYMOD_STATUS_CLOSED	Closed	Closed	Fermé	Chiuso	Cerrada	Geschlossen	Fechado	종료됨	Gesloten	Encerrada	Kapatıldı	已關閉	已关闭	Zamknięta
+SURVEYMOD_MY_ASSETS	My assets	My assets	Mes ressources	Le mie risorse	Mis recursos	Meine Assets	Os meus recursos	내 자산	Mijn assets	Meus recursos	Varlıklarım	我的資產	我的资产	Moje zasoby
+SURVEYMOD_RECENTLY_OPENED	Recently opened	Recently opened	Récemment ouverts	Aperti di recente	Abiertos recientemente	Zuletzt geöffnet	Abertos recentemente	최근에 열림	Onlangs geopend	Abertos recentemente	Son açılanlar	最近開啟	最近打开	Ostatnio otwarte
+SURVEYMOD_SHARED_WITH_ME	Shared with me	Shared with me	Partagés avec moi	Condivisi con me	Compartidos conmigo	Mit mir geteilt	Partilhados comigo	나와 공유됨	Met mij gedeeld	Compartilhados comigo	Benimle paylaşıldı	與我共用	与我共享	Udostępnione mi
+SURVEYMOD_FAVORITES	Favorites	Favourites	Favoris	Preferiti	Favoritos	Favoriten	Favoritos	즐겨찾기	Favorieten	Favoritos	Favoriler	我的最愛	收藏夹	Ulubione
+SURVEYMOD_TRASH	Trash	Bin	Corbeille	Cestino	Papelera	Papierkorb	Reciclagem	휴지통	Prullenbak	Lixeira	Çöp kutusu	垃圾桶	回收站	Kosz
+SURVEYMOD_NO_ASSETS	No assets	No assets	Aucune ressource	Nessuna risorsa	Sin recursos	Keine Assets	Sem recursos	자산 없음	Geen assets	Sem recursos	Varlık yok	無資產	无资产	Brak zasobów
+SURVEYMOD_EMPTY_MY_ASSETS	You don't have any assets here yet	You don't have any assets here yet	Vous n'avez pas encore de ressources ici	Non hai ancora nessuna risorsa qui	Aún no tienes ningún recurso aquí	Sie haben hier noch keine Assets	Ainda não tem nenhum recurso aqui	아직 여기에 자산이 없습니다	U heeft hier nog geen assets	Você ainda não tem recursos aqui	Henüz burada herhangi bir varlığınız yok	您在此還沒有任何資產	您在此还没有任何资产	Nie masz tu jeszcze żadnych zasobów
+SURVEYMOD_CREATE_A_SURVEY	Create a survey	Create a survey	Créer un questionnaire	Crea un questionario	Crear una encuesta	Umfrage erstellen	Criar um questionário	설문 만들기	Een enquête maken	Criar uma pesquisa	Anket oluştur	建立問卷	创建问卷	Utwórz ankietę
+SURVEYMOD_NO_RECENT_ASSETS	No recent assets	No recent assets	Aucune ressource récente	Nessuna risorsa recente	Sin recursos recientes	Keine aktuellen Assets	Sem recursos recentes	최근 자산 없음	Geen recente assets	Sem recursos recentes	Son varlık yok	無最近的資產	无最近资产	Brak ostatnich zasobów
+SURVEYMOD_EMPTY_RECENT_ASSETS	You haven't opened any assets recently	You haven't opened any assets recently	Vous n'avez ouvert aucune ressource récemment	Non hai aperto nessuna risorsa di recente	No has abierto ningún recurso recientemente	Sie haben kürzlich keine Assets geöffnet	Não abriu nenhum recurso recentemente	최근에 열어본 자산이 없습니다	U heeft recentelijk geen assets geopend	Você não abriu nenhum recurso recentemente	Son zamanlarda hiçbir varlık açmadınız	您最近沒有開啟任何資產	您最近没有打开任何资产	Nie otwierałeś(-aś) ostatnio żadnych zasobów
+SURVEYMOD_NO_SHARED_ASSETS	No shared assets	No shared assets	Aucune ressource partagée	Nessuna risorsa condivisa	Sin recursos compartidos	Keine geteilten Assets	Sem recursos partilhados	공유된 자산 없음	Geen gedeelde assets	Sem recursos compartilhados	Paylaşılan varlık yok	無共用資產	无共享资产	Brak udostępnionych zasobów
+SURVEYMOD_EMPTY_SHARED_ASSETS	No assets have been shared with you yet	No assets have been shared with you yet	Aucune ressource n'a encore été partagée avec vous	Nessuna risorsa è stata ancora condivisa con te	Aún no se han compartido recursos contigo	Es wurden noch keine Assets mit Ihnen geteilt	Ainda não foram partilhados recursos consigo	아직 공유된 자산이 없습니다	Er zijn nog geen assets met u gedeeld	Nenhum recurso foi compartilhado com você ainda	Henüz sizinle paylaşılan varlık yok	尚未有資產與您共用	尚未有资产与您共享	Żadne zasoby nie zostały Ci jeszcze udostępnione
+SURVEYMOD_NO_FAVORITE_ASSETS	No favorite assets	No favourite assets	Aucune ressource favorite	Nessuna risorsa preferita	Sin recursos favoritos	Keine Favoriten-Assets	Sem recursos favoritos	즐겨찾기 자산 없음	Geen favoriete assets	Sem recursos favoritos	Favori varlık yok	無我的最愛資產	无收藏资产	Brak ulubionych zasobów
+SURVEYMOD_EMPTY_FAVORITES	You do not have any assets marked as favorites	You do not have any assets marked as favourites	Vous n'avez aucune ressource marquée comme favorite	Non hai risorse contrassegnate come preferite	No tienes ningún recurso marcado como favorito	Sie haben keine Assets als Favoriten markiert	Não tem nenhum recurso marcado como favorito	즐겨찾기로 표시된 자산이 없습니다	U heeft geen assets gemarkeerd als favoriet	Você não tem nenhum recurso marcado como favorito	Favori olarak işaretlenmiş varlığınız yok	您沒有任何標記為我的最愛的資產	您没有任何标记为收藏的资产	Nie masz żadnych zasobów oznaczonych jako ulubione
+SURVEYMOD_NO_TRASHED_ASSETS	No trashed assets	No items in bin	Aucune ressource dans la corbeille	Nessuna risorsa nel cestino	Sin recursos en la papelera	Keine Assets im Papierkorb	Sem recursos na reciclagem	삭제된 자산 없음	Geen assets in de prullenbak	Sem recursos na lixeira	Çöp kutusunda varlık yok	垃圾桶中無資產	回收站中无资产	Brak zasobów w koszu
+SURVEYMOD_ADD_FOLDER	Add folder	Add folder	Ajouter un dossier	Aggiungi cartella	Añadir carpeta	Ordner hinzufügen	Adicionar pasta	폴더 추가	Map toevoegen	Adicionar pasta	Klasör ekle	新增資料夾	添加文件夹	Dodaj folder
+SURVEYMOD_ASSET_TITLE	Asset Title	Asset Title	Titre de la ressource	Titolo risorsa	Título del recurso	Asset-Titel	Título do recurso	자산 제목	Asset-titel	Título do recurso	Varlık başlığı	資產標題	资产标题	Tytuł zasobu
+SURVEYMOD_STATUS	Status	Status	Statut	Stato	Estado	Status	Estado	상태	Status	Status	Durum	狀態	状态	Status
+SURVEYMOD_TOTAL_RESPONSES	Total responses	Total responses	Total des réponses	Risposte totali	Respuestas totales	Antworten gesamt	Total de respostas	총 응답 수	Totaal reacties	Total de respostas	Toplam yanıt	總回覆數	总回复数	Łączna liczba odpowiedzi
+SURVEYMOD_TIME_LEFT_ON_SURVEY	Time left on survey	Time left on survey	Temps restant pour le questionnaire	Tempo rimanente per il questionario	Tiempo restante en la encuesta	Verbleibende Zeit der Umfrage	Tempo restante do questionário	설문 남은 시간	Resterende tijd van enquête	Tempo restante da pesquisa	Ankette kalan süre	問卷剩餘時間	问卷剩余时间	Pozostały czas ankiety
+SURVEYMOD_CREDITS_USED_LABEL	Credits used	Credits used	Crédits utilisés	Crediti utilizzati	Créditos utilizados	Verwendete Credits	Créditos utilizados	사용된 크레딧	Gebruikte credits	Créditos usados	Kullanılan kredi	已使用點數	已使用点数	Użyte punkty
+SURVEYMOD_ACCESS	Access	Access	Accès	Accesso	Acceso	Zugriff	Acesso	액세스	Toegang	Acesso	Erişim	存取	访问	Dostęp
+SURVEYMOD_MARK_FAVORITE	Mark as favorite	Mark as favourite	Marquer comme favori	Contrassegna come preferito	Marcar como favorito	Als Favorit markieren	Marcar como favorito	즐겨찾기로 표시	Markeren als favoriet	Marcar como favorito	Favori olarak işaretle	標記為我的最愛	标记为收藏	Oznacz jako ulubione
+SURVEYMOD_REMOVE_FAVORITE	Remove from favorite	Remove from favourites	Retirer des favoris	Rimuovi dai preferiti	Quitar de favoritos	Aus Favoriten entfernen	Remover dos favoritos	즐겨찾기에서 제거	Verwijderen uit favorieten	Remover dos favoritos	Favorilerden kaldır	從我的最愛中移除	从收藏中移除	Usuń z ulubionych
+SURVEYMOD_DUPLICATE	Duplicate	Duplicate	Dupliquer	Duplica	Duplicar	Duplizieren	Duplicar	복제	Dupliceren	Duplicar	Çoğalt	複製	创建副本	Duplikuj
+SURVEYMOD_INFO	Info	Info	Infos	Informazioni	Información	Info	Informações	정보	Info	Bilgi	資訊	信息	Informacje	Informacje
+SURVEYMOD_ONLY_ME	Only me	Only me	Moi uniquement	Solo io	Solo yo	Nur ich	Apenas eu	나만	Alleen ik	Somente eu	Yalnızca ben	只有我	仅限我	Tylko ja
+SURVEYMOD_OPEN_IN_NEW_WINDOW	Open in new window	Open in new window	Ouvrir dans une nouvelle fenêtre	Apri in una nuova finestra	Abrir en nueva ventana	In neuem Fenster öffnen	Abrir numa nova janela	새 창에서 열기	In nieuw venster openen	Abrir em nova janela	Yeni pencerede aç	在新視窗中開啟	在新窗口中打开	Otwórz w nowym oknie
+SURVEYMOD_MOVE_TO	Move to	Move to	Déplacer vers	Sposta in	Mover a	Verschieben nach	Mover para	이동	Verplaatsen naar	Mover para	Şuraya taşı	移動至	移动到	Przenieś do
+SURVEYMOD_RENAME	Rename	Rename	Renommer	Rinomina	Renombrar	Umbenennen	Renomear	이름 바꾸기	Hernoemen	Renomear	Yeniden adlandır	重新命名	重命名	Zmień nazwę
+SURVEYMOD_SHARE	Share	Share	Partager	Condividi	Compartir	Teilen	Partilhar	공유	Delen	Compartilhar	Paylaş	分享	分享	Udostępnij
+SURVEYMOD_DELETE	Delete	Delete	Supprimer	Elimina	Eliminar	Löschen	Eliminar	삭제	Verwijderen	Excluir	Sil	刪除	删除	Usuń
+SURVEYMOD_CREATED	Created	Created	Créé	Creato	Creado	Erstellt	Criado	생성됨	Gemaakt	Criado	Oluşturuldu	已建立	已创建	Utworzono
+SURVEYMOD_LOCATION	Location	Location	Emplacement	Posizione	Ubicación	Speicherort	Localização	위치	Locatie	Localização	Konum	位置	位置	Lokalizacja
+SURVEYMOD_TIME_LEFT	Time left	Time left	Temps restant	Tempo rimanente	Tiempo restante	Verbleibende Zeit	Tempo restante	남은 시간	Resterende tijd	Tempo restante	Kalan süre	剩餘時間	剩余时间	Pozostały czas
+SURVEYMOD_ASSET_ACCESS	Asset access	Asset access	Accès à la ressource	Accesso alla risorsa	Acceso al recurso	Asset-Zugriff	Acesso ao recurso	자산 액세스	Toegang tot asset	Acesso ao recurso	Varlık erişimi	資產存取	资产访问	Dostęp do zasobu
+SURVEYMOD_SURVEYS_CAN_BE_SHARED_WHEN_CLOSED	Surveys can be shared once they are closed	Surveys can be shared once they are closed	Les questionnaires peuvent être partagés une fois fermés	I questionari possono essere condivisi una volta chiusi	Las encuestas se pueden compartir una vez cerradas	Umfragen können geteilt werden, sobald sie geschlossen sind	Os questionários podem ser partilhados assim que estiverem fechados	설문은 종료된 후 공유할 수 있습니다	Enquêtes kunnen worden gedeeld zodra ze zijn gesloten	As pesquisas podem ser compartilhadas depois de encerradas	Anketler kapatıldıktan sonra paylaşılabilir	問卷關閉後即可共用	问卷关闭后可以共享	Ankiety można udostępniać po ich zamknięciu
+SURVEYMOD_OWNER	Owner	Owner	Propriétaire	Proprietario	Propietario	Eigentümer	Proprietário	소유자	Eigenaar	Proprietário	Sahip	擁有者	所有者	Właściciel
+SURVEYMOD_SHARED_WITH_COUNT	Shared with ({{count}})	Shared with ({{count}})	Partagé avec ({{count}})	Condiviso con ({{count}})	Compartido con ({{count}})	Geteilt mit ({{count}})	Partilhado com ({{count}})	공유 대상 ({{count}})	Gedeeld met ({{count}})	Compartilhado com ({{count}})	Şununla paylaşıldı ({{count}})	共用對象 ({{count}})	共享对象 ({{count}})	Udostępniono ({{count}})
+SURVEYMOD_LOADING_SURVEY_DETAILS	Loading survey details	Loading survey details	Chargement des détails du questionnaire	Caricamento dei dettagli del questionario	Cargando detalles de la encuesta	Umfragedetails werden geladen	A carregar os detalhes do questionário	설문 세부정보를 불러오는 중	Enquêtedetails laden	Carregando detalhes da pesquisa	Anket ayrıntıları yükleniyor	正在載入問卷詳細資訊	正在加载问卷详细信息	Trwa wczytywanie szczegółów ankiety
+SURVEYMOD_UNABLE_TO_LOAD_SURVEY_DETAILS	Unable to load survey details.	Unable to load survey details.	Impossible de charger les détails du questionnaire.	Impossibile caricare i dettagli del questionario.	No se pueden cargar los detalles de la encuesta.	Umfragedetails können nicht geladen werden.	Não é possível carregar os detalhes do questionário.	설문 세부정보를 불러올 수 없습니다.	Kan enquêtedetails niet laden.	Não é possível carregar os detalhes da pesquisa.	Anket ayrıntıları yüklenemiyor.	無法載入問卷詳細資訊。	无法加载问卷详细信息。	Nie można załadować szczegółów ankiety.
+SURVEYMOD_CREATE_FOLDER	Create folder	Create folder	Créer un dossier	Crea cartella	Crear carpeta	Ordner erstellen	Criar pasta	폴더 만들기	Map maken	Criar pasta	Klasör oluştur	建立資料夾	新建文件夹	Utwórz folder
+CANCEL	Cancel	Cancel	Annuler	Annulla	Cancelar	Abbrechen	Cancelar	취소	Annuleren	Cancelar	İptal	取消	取消	Anuluj
+SURVEYMOD_FOLDER_NAME_REQUIRED	Folder name is required.	Folder name is required.	Le nom du dossier est obligatoire.	Il nome della cartella è obbligatorio.	El nombre de la carpeta es obligatorio.	Der Ordnername ist erforderlich.	O nome da pasta é obrigatório.	폴더 이름이 필요합니다.	De mapnaam is vereist.	O nome da pasta é obrigatório.	Klasör adı gerekli.	資料夾名稱為必填項目。	文件夹名称为必填项目。	Nazwa folderu jest wymagana.
+SURVEYMOD_INVALID_FOLDER_NAME_CHARACTERS	Invalid characters. Please use only letters, numbers, and special characters	Invalid characters. Please use only letters, numbers, and special characters	Caractères non valides. Veuillez n'utiliser que des lettres, des chiffres et des caractères spéciaux	Caratteri non validi. Utilizza solo lettere, numeri e caratteri speciali	Caracteres no válidos. Por favor, utiliza solo letras, números y caracteres especiales	Ungültige Zeichen. Bitte verwenden Sie nur Buchstaben, Zahlen und Sonderzeichen	Caracteres inválidos. Utilize apenas letras, números e caracteres especiais	유효하지 않은 문자입니다. 문자, 숫자 및 특수 문자만 사용하세요	Ongeldige tekens. Gebruik alleen letters, cijfers en speciale tekens	Caracteres inválidos. Use apenas letras, números e caracteres especiais	Geçersiz karakterler. Lütfen yalnızca harf, rakam ve özel karakter kullanın	字元無效。請只使用字母、數字和特殊字元	字符无效。请仅使用字母、数字和特殊字符	Nieprawidłowe znaki. Używaj tylko liter, cyfr i znaków specjalnych
+SURVEYMOD_FOLDER_CREATED_SUCCESSFULLY	Folder {{folderName}} created successfully	Folder {{folderName}} created successfully	Dossier {{folderName}} créé avec succès	Cartella {{folderName}} creata correttamente	Carpeta {{folderName}} creada correctamente	Ordner {{folderName}} erfolgreich erstellt	Pasta {{folderName}} criada com sucesso	폴더 {{folderName}}이(가) 성공적으로 생성되었습니다	Map {{folderName}} succesvol aangemaakt	Pasta {{folderName}} criada com sucesso	{{folderName}} klasörü başarıyla oluşturuldu	資料夾 {{folderName}} 已成功建立	文件夹 {{folderName}} 已成功创建	Folder {{folderName}} został pomyślnie utworzony
+SURVEYMOD_FOLDER_CREATE_FAILED	Failed to create folder. Please try again.	Failed to create folder. Please try again.	Échec de la création du dossier. Veuillez réessayer.	Impossibile creare la cartella. Riprova.	No se ha podido crear la carpeta. Inténtalo de nuevo.	Ordner konnte nicht erstellt werden. Bitte versuchen Sie es erneut.	Não foi possível criar a pasta. Tente novamente.	폴더를 만들지 못했습니다. 다시 시도해 주세요.	Kan map niet maken. Probeer het opnieuw.	Não foi possível criar a pasta. Tente novamente.	Klasör oluşturulamadı. Lütfen yeniden deneyin.	無法建立資料夾。請重試。	无法新建文件夹。请重试。	Nie udało się utworzyć folderu. Spróbuj ponownie.
+SURVEYMOD_SOMETHING_WENT_WRONG	Something went wrong, please try again.	Something went wrong, please try again.	Une erreur s'est produite, veuillez réessayer.	Qualcosa è andato storto, riprova.	Algo salió mal, por favor inténtalo de nuevo.	Etwas ist schiefgelaufen, bitte versuchen Sie es erneut.	Algo correu mal, tente novamente.	문제가 발생했습니다. 다시 시도해 주세요.	Er is iets misgegaan, probeer het opnieuw.	Algo deu errado, tente novamente.	Bir şeyler yanlış gitti, lütfen yeniden deneyin.	發生錯誤,請重試。	发生错误，请重试。	Coś poszło nie tak, spróbuj ponownie.
+SURVEYMOD_ASSET_ADDED_TO_FAVORITES	Your asset {{assetName}} has been added to favorites	Your asset {{assetName}} has been added to favourites	Votre ressource {{assetName}} a été ajoutée aux favoris	La tua risorsa {{assetName}} è stata aggiunta ai preferiti	Tu recurso {{assetName}} ha sido añadido a favoritos	Ihr Asset {{assetName}} wurde zu den Favoriten hinzugefügt	O seu recurso {{assetName}} foi adicionado aos favoritos	자산 {{assetName}}이(가) 즐겨찾기에 추가되었습니다	Uw asset {{assetName}} is toegevoegd aan favorieten	Seu recurso {{assetName}} foi adicionado aos favoritos	{{assetName}} varlığınız favorilere eklendi	您的資產 {{assetName}} 已新增至我的最愛	您的资产 {{assetName}} 已添加到收藏夹	Zasób {{assetName}} został dodany do ulubionych
+SURVEYMOD_ASSET_REMOVED_FROM_FAVORITES	Your asset {{assetName}} has been removed from favorites	Your asset {{assetName}} has been removed from favourites	Votre ressource {{assetName}} a été retirée des favoris	La tua risorsa {{assetName}} è stata rimossa dai preferiti	Tu recurso {{assetName}} ha sido eliminado de favoritos	Ihr Asset {{assetName}} wurde aus den Favoriten entfernt	O seu recurso {{assetName}} foi removido dos favoritos	자산 {{assetName}}이(가) 즐겨찾기에서 제거되었습니다	Uw asset {{assetName}} is verwijderd uit favorieten	Seu recurso {{assetName}} foi removido dos favoritos	{{assetName}} varlığınız favorilerden kaldırıldı	您的資產 {{assetName}} 已從我的最愛中移除	您的资产 {{assetName}} 已从收藏夹中移除	Zasób {{assetName}} został usunięty z ulubionych
+SURVEYMOD_FAVORITE_UPDATE_FAILED	Failed to update favorite. Please try again.	Failed to update favourite. Please try again.	Échec de la mise à jour des favoris. Veuillez réessayer.	Impossibile aggiornare i preferiti. Riprova.	No se ha podido actualizar favorito. Inténtalo de nuevo.	Favorit konnte nicht aktualisiert werden. Bitte versuchen Sie es erneut.	Não foi possível atualizar o favorito. Tente novamente.	즐겨찾기를 업데이트하지 못했습니다. 다시 시도해 주세요.	Kan favoriet niet bijwerken. Probeer het opnieuw.	Não foi possível atualizar favorito. Tente novamente.	Favori güncellenemedi. Lütfen yeniden deneyin.	無法更新我的最愛。請重試。	无法更新收藏。请重试。	Nie udało się zaktualizować ulubionych. Spróbuj ponownie.
+SURVEYMOD_SURVEY_DETAILS	Survey details	Survey details	Détails du questionnaire	Dettagli del questionario	Detalles de la encuesta	Umfragedetails	Detalhes do questionário	설문 세부정보	Enquêtedetails	Detalhes da pesquisa	Anket ayrıntıları	問卷詳細資訊	问卷详细信息	Szczegóły ankiety
+SURVEYMOD_MOVE	Move	Move	Déplacer	Sposta	Mover	Verschieben	Mover	이동	Verplaatsen	Mover	Taşı	移動	移动	Przenieś
+SURVEYMOD_RENAME_FAILURE	Unable to rename the asset. Please try again.	Unable to rename the asset. Please try again.	Impossible de renommer la ressource. Veuillez réessayer.	Impossibile rinominare la risorsa. Riprova.	No se puede renombrar el recurso. Inténtalo de nuevo.	Asset kann nicht umbenannt werden. Bitte versuchen Sie es erneut.	Não é possível renomear o recurso. Tente novamente.	자산 이름을 바꿀 수 없습니다. 다시 시도해 주세요.	Kan asset niet hernoemen. Probeer het opnieuw.	Não é possível renomear o recurso. Tente novamente.	Varlık yeniden adlandırılamıyor. Lütfen yeniden deneyin.	無法重新命名資產。請重試。	无法重命名资产。请重试。	Nie można zmienić nazwy zasobu. Spróbuj ponownie.
+SURVEYMOD_MOVE_FAILURE	Unable to move the selected surveys. Please try again.	Unable to move the selected surveys. Please try again.	Impossible de déplacer les questionnaires sélectionnés. Veuillez réessayer.	Impossibile spostare i questionari selezionati. Riprova.	No se pueden mover las encuestas seleccionadas. Inténtalo de nuevo.	Die ausgewählten Umfragen können nicht verschoben werden. Bitte versuchen Sie es erneut.	Não é possível mover os questionários selecionados. Tente novamente.	선택한 설문을 이동할 수 없습니다. 다시 시도해 주세요.	Kan geselecteerde enquêtes niet verplaatsen. Probeer het opnieuw.	Não é possível mover as pesquisas selecionadas. Tente novamente.	Seçilen anketler taşınamıyor. Lütfen yeniden deneyin.	無法移動選取的問卷。請重試。	无法移动所选问卷。请重试。	Nie można przenieść wybranych ankiet. Spróbuj ponownie.
+SURVEYMOD_MOVE_CONFIRM_HEADER	Are you sure you want to move this asset?	Are you sure you want to move this asset?	Êtes-vous sûr de vouloir déplacer cette ressource ?	Sei sicuro di voler spostare questa risorsa?	¿Estás seguro de que quieres mover este recurso?	Sind Sie sicher, dass Sie dieses Asset verschieben möchten?	Tem a certeza de que pretende mover este recurso?	이 자산을 이동하시겠습니까?	Weet u zeker dat u dit asset wilt verplaatsen?	Tem certeza de que deseja mover este recurso?	Bu varlığı taşımak istediğinizden emin misiniz?	您確定要移動此資產嗎?	您确定要移动此资产吗?	Czy na pewno chcesz przenieść ten zasób?
+SURVEYMOD_MOVE_CONFIRM_CONTENT	By confirming this action this asset(s) will be moved to {{assetId}} and will be accessible from destination folder.	By confirming this action this asset(s) will be moved to {{assetId}} and will be accessible from destination folder.	En confirmant cette action, cette/ces ressource(s) sera/seront déplacée(s) vers {{assetId}} et sera/seront accessible(s) depuis le dossier de destination.	Confermando questa azione, questa/e risorsa/e verrà/verranno spostata/e in {{assetId}} e sarà/saranno accessibile/i dalla cartella di destinazione.	Al confirmar esta acción, este/estos recurso(s) se moverá(n) a {{assetId}} y será(n) accesible(s) desde la carpeta de destino.	Durch Bestätigung dieser Aktion wird/werden dieses/diese Asset(s) nach {{assetId}} verschoben und ist/sind über den Zielordner zugänglich.	Ao confirmar esta ação, este(s) recurso(s) será(ão) movido(s) para {{assetId}} e ficará(ão) acessível(eis) na pasta de destino.	이 작업을 확인하면 자산이 {{assetId}}로 이동되며 대상 폴더에서 액세스할 수 있습니다.	Door deze actie te bevestigen wordt/worden dit/deze asset(s) verplaatst naar {{assetId}} en is/zijn toegankelijk vanuit de doelmap.	Ao confirmar esta ação, este(s) recurso(s) será(ão) movido(s) para {{assetId}} e ficará(ão) acessível(is) na pasta de destino.	Bu eylemi onaylayarak bu varlık/varlıklar {{assetId}} konumuna taşınacak ve hedef klasörden erişilebilir olacak.	確認此操作後,此資產將移動至 {{assetId}},並可從目標資料夾存取。	确认此操作后，此资产将移动至 {{assetId}}，并可从目标文件夹访问。	Potwierdzając tę czynność, ten zasób(y) zostanie(ą) przeniesiony(e) do {{assetId}} i będzie(ą) dostępny(e) z folderu docelowego.
+SURVEYMOD_LOADING_FOLDERS	Loading folders	Loading folders	Chargement des dossiers	Caricamento cartelle	Cargando carpetas	Ordner werden geladen	A carregar pastas	폴더를 불러오는 중	Mappen laden	Carregando pastas	Klasörler yükleniyor	正在載入資料夾	正在加载文件夹	Trwa wczytywanie folderów
+SURVEYMOD_RETRY	Retry	Retry	Réessayer	Riprova	Reintentar	Erneut versuchen	Tentar novamente	다시 시도	Opnieuw proberen	Tentar novamente	Yeniden dene	重試	重试	Spróbuj ponownie
+SURVEYMOD_NO_FOLDERS	No folders available.	No folders available.	Aucun dossier disponible.	Nessuna cartella disponibile.	No hay carpetas disponibles.	Keine Ordner verfügbar.	Não há pastas disponíveis.	사용 가능한 폴더가 없습니다.	Geen mappen beschikbaar.	Nenhuma pasta disponível.	Kullanılabilir klasör yok.	無可用的資料夾。	无可用文件夹。	Brak dostępnych folderów.
+SURVEY.BUILD_A_SURVEY	Build a survey	Build a survey	Créer un questionnaire	Crea un questionario	Crear una encuesta	Umfrage erstellen	Criar um questionário	설문 만들기	Een enquête bouwen	Criar uma pesquisa	Anket oluştur	建立問卷	创建问卷	Utwórz ankietę
+---------------------------------------------------------------------------------------
+Key	Value (EN_US)	Translation EN_GB	Translation FR_FR	Translation IT_IT	Translation ES_ES	Translation DE_DE	Translation PT_PT	Translation KO_KR	Translation NL_NL	Translation PT_BR	Translation TR_TR	Translation ZH_TW	Translation ZH_CN	Polish
+SURVEYMOD_USED	used	[items] used	[items] utilisés	[items] utilizzati	[items] utilizados	[items] verwendet	[items] utilizados	[items] ???	[items] gebruikt	[items] usados	[items] kullan?ld?	??? [items] ???	??? [items] ???	U?yto [items]
+SURVEYMOD_UPGRADE_PLAN	Upgrade Plan	Upgrade Plan	Mettre à niveau le plan	Aggiorna piano	Mejorar plan	Plan upgraden	Atualizar plano	?? ?????	Plan upgraden	Atualizar plano	Plan? yükselt	????	????	Uaktualnij plan
+SURVEYMOD_RESETS	Resets	Resets	Réinitialisations	Reimpostazioni	Reinicios	Zurücksetzungen	Reposições	??? ??	Resets	Redefinições	S?f?rlamalar	????	????	Resetowania
+SURVEYMOD_MOVE_TO_TRASH	Move to trash	Move to bin	Déplacer vers la corbeille	Sposta nel cestino	Mover a la papelera	In den Papierkorb verschieben	Mover para a reciclagem	????? ??	Naar prullenbak verplaatsen	Mover para a lixeira	Çöp kutusuna ta??	?????	?????	Przenie? do kosza
+SURVEYMOD_CONFIRM_DELETION	Confirm deletion	Confirm deletion	Confirmer la suppression	Conferma eliminazione	Confirmar eliminación	Löschen bestätigen	Confirmar eliminação	?? ??	Verwijdering bevestigen	Confirmar exclusão	Silmeyi onayla	????	????	Potwierd? usuni?cie
+SURVEYMOD_EXPORT	Export	Export	Exporter	Esporta	Exportar	Exportieren	Exportar	????	Exporteren	Exportar	D??a aktar	??	??	Eksportuj
+SURVEYMOD_SURVEY_MOVED_TO_TRASH	"{{assetName}}" has been moved to the trash	“{{assetName}}” has been moved to the bin	« {{assetName}} » a été déplacé vers la corbeille	{{assetName}} è stato spostato nel cestino	{{assetName}} se ha movido a la papelera	„{{assetName}}“ wurde in den Papierkorb verschoben	{{assetName}} foi movido para a reciclagem	{{assetName}}?(?) ????? ???????	{{assetName}} is naar de prullenbak verplaatst	{{assetName}} foi movido para a lixeira	{{assetName}} çöp kutusuna ta??nd?	?{{assetName}}???????	?{{assetName}}???????	„{{assetName}}“ zosta? przeniesiony do kosza
+SURVEYMOD_ASSET_MOVED_TO_TRASH	Your asset "{{assetName}}" has been moved to the trash	Your asset “{{assetName}}” has been moved to the bin	Votre ressource « {{assetName}} » a été déplacée vers la corbeille	La tua risorsa {{assetName}} è stata spostata nel cestino	Tu recurso {{assetName}} se ha movido a la papelera	Ihr Asset „{{assetName}}“ wurde in den Papierkorb verschoben	O seu recurso {{assetName}} foi movido para a reciclagem	?? {{assetName}}?(?) ????? ???????	Uw asset {{assetName}} is naar de prullenbak verplaatst	Seu recurso {{assetName}} foi movido para a lixeira	{{assetName}} varl???n?z çöp kutusuna ta??nd?	?????{{assetName}}???????	?????{{assetName}}???????	Zasób „{{assetName}}“ zosta? przeniesiony do kosza
+SURVEYMOD_BULK_ASSETS_MOVED_TO_TRASH	All selected assets have been moved to the trash	All selected assets have been moved to the bin	Toutes les ressources sélectionnées ont été déplacées vers la corbeille	Tutte le risorse selezionate sono state spostate nel cestino	Todos los recursos seleccionados se han movido a la papelera	Alle ausgewählten Assets wurden in den Papierkorb verschoben	Todos os recursos selecionados foram movidos para a reciclagem	??? ?? ??? ????? ???????	Alle geselecteerde assets zijn naar de prullenbak verplaatst	Todos os recursos selecionados foram movidos para a lixeira	Seçilen tüm varl?klar çöp kutusuna ta??nd?	?????????????	?????????????	Wszystkie wybrane zasoby zosta?y przeniesione do kosza
+SURVEYMOD_DELETE_FAILURE	Unable to delete the selected asset(s). Please try again.	Unable to delete the selected asset(s). Please try again.	Impossible de supprimer la/les ressource(s) sélectionnée(s). Veuillez réessayer.	Impossibile eliminare la/le risorsa/e selezionata/e. Riprova.	No se puede(n) eliminar el/los recurso(s) seleccionado(s). Inténtalo de nuevo.	Die ausgewählten Assets können nicht gelöscht werden. Bitte versuchen Sie es erneut.	Não é possível eliminar o(s) recurso(s) selecionado(s). Tente novamente.	??? ??? ??? ? ????. ?? ??? ???.	Kan de geselecteerde asset(s) niet verwijderen. Probeer het opnieuw.	Não é possível excluir o(s) recurso(s) selecionado(s). Tente novamente.	Seçilen varl?k(lar) silinemiyor. Lütfen yeniden deneyin.	??????????????	??????????????	Nie mo?na usun?? wybranych zasobów. Spróbuj ponownie.
+SURVEYMOD_PERMANENT_DELETE_SUCCESS	"{{assetName}}" has been deleted from your assets.	“{{assetName}}” has been deleted from your assets.	« {{assetName}} » a été supprimé de vos ressources.	{{assetName}} è stato eliminato dalle tue risorse.	{{assetName}} ha sido eliminado de tus recursos.	„{{assetName}}“ wurde aus Ihren Assets gelöscht.	{{assetName}} foi eliminado dos seus recursos.	{{assetName}}?(?) ???? ???????.	{{assetName}} is verwijderd uit uw assets.	{{assetName}} foi excluído dos seus recursos.	{{assetName}} varl?klar?n?zdan silindi.	?{{assetName}}???????????	?{{assetName}}???????????	„{{assetName}}“ zosta? usuni?ty z Twoich zasobów.
+SURVEYMOD_BULK_PERMANENT_DELETE_SUCCESS	All selected assets have been successfully deleted.	All selected assets have been successfully deleted.	Toutes les ressources sélectionnées ont été supprimées avec succès.	Tutte le risorse selezionate sono state eliminate correttamente.	Todos los recursos seleccionados se han eliminado correctamente.	Alle ausgewählten Assets wurden erfolgreich gelöscht.	Todos os recursos selecionados foram eliminados com sucesso.	??? ?? ??? ????? ???????.	Alle geselecteerde assets zijn succesvol verwijderd.	Todos os recursos selecionados foram excluídos com sucesso.	Seçilen tüm varl?klar ba?ar?yla silindi.	?????????????	?????????????	Wszystkie wybrane zasoby zosta?y pomy?lnie usuni?te.
+SURVEYMOD_PERMANENT_DELETE_FAILURE	Unable to permanently delete the selected asset(s). Please try again.	Unable to permanently delete the selected asset(s). Please try again.	Impossible de supprimer définitivement la/les ressource(s) sélectionnée(s). Veuillez réessayer.	Impossibile eliminare definitivamente la/le risorsa/e selezionata/e. Riprova.	No se puede(n) eliminar permanentemente el/los recurso(s) seleccionado(s). Inténtalo de nuevo.	Die ausgewählten Assets können nicht dauerhaft gelöscht werden. Bitte versuchen Sie es erneut.	Não é possível eliminar permanentemente o(s) recurso(s) selecionado(s). Tente novamente.	??? ??? ????? ??? ? ????. ?? ??? ???.	Kan de geselecteerde asset(s) niet permanent verwijderen. Probeer het opnieuw.	Não é possível excluir permanentemente o(s) recurso(s) selecionado(s). Tente novamente.	Seçilen varl?k(lar) kal?c? olarak silinemiyor. Lütfen yeniden deneyin.	????????????????	????????????????	Nie mo?na trwale usun?? wybranych zasobów. Spróbuj ponownie.
+SURVEYMOD_RESTORE_SUCCESS	{{assetName}} has been restored	{{assetName}} has been restored	{{assetName}} a été restauré	{{assetName}} è stato ripristinato	{{assetName}} ha sido restaurado	{{assetName}} wurde wiederhergestellt	{{assetName}} foi restaurado	{{assetName}}?(?) ???????	{{assetName}} is hersteld	{{assetName}} foi restaurado	{{assetName}} geri yüklendi	{{assetName}} ???	{{assetName}} ???	{{assetName}} zosta? przywrócony
+SURVEYMOD_BULK_RESTORE_SUCCESS	Selected assets have been restored	Selected assets have been restored	Les ressources sélectionnées ont été restaurées	Le risorse selezionate sono state ripristinate	Los recursos seleccionados han sido restaurados	Die ausgewählten Assets wurden wiederhergestellt	Os recursos selecionados foram restaurados	??? ??? ???????	Geselecteerde assets zijn hersteld	Os recursos selecionados foram restaurados	Seçilen varl?klar geri yüklendi	????????	????????	Wybrane zasoby zosta?y przywrócone
+SURVEYMOD_RESTORE_FAILURE	Unable to restore the selected asset(s). Please try again.	Unable to restore the selected asset(s). Please try again.	Impossible de restaurer la/les ressource(s) sélectionnée(s). Veuillez réessayer.	Impossibile ripristinare la/le risorsa/e selezionata/e. Riprova.	No se puede(n) restaurar el/los recurso(s) seleccionado(s). Inténtalo de nuevo.	Die ausgewählten Assets können nicht wiederhergestellt werden. Bitte versuchen Sie es erneut.	Não é possível restaurar o(s) recurso(s) selecionado(s). Tente novamente.	??? ??? ??? ? ????. ?? ??? ???.	Kan de geselecteerde asset(s) niet herstellen. Probeer het opnieuw.	Não é possível restaurar o(s) recurso(s) selecionado(s). Tente novamente.	Seçilen varl?k(lar) geri yüklenemiyor. Lütfen yeniden deneyin.	??????????????	??????????????	Nie mo?na przywróci? wybranych zasobów. Spróbuj ponownie.
+SURVEYMOD_PERMANENT_DELETE_CONFIRM	Are you sure you want to delete {{assetName}} ? This action cannot be undone.	Are you sure you want to delete {{assetName}}? This action cannot be undone.	Êtes-vous sûr de vouloir supprimer {{assetName}} ? Cette action est irréversible.	Sei sicuro di voler eliminare {{assetName}}? Questa azione non può essere annullata.	¿Estás seguro de que quieres eliminar {{assetName}}? Esta acción no se puede deshacer.	Sind Sie sicher, dass Sie {{assetName}} löschen möchten? Diese Aktion kann nicht rückgängig gemacht werden.	Tem a certeza de que pretende eliminar {{assetName}}? Esta ação não pode ser anulada.	{{assetName}}?(?) ????????? ? ??? ??? ? ????.	Weet u zeker dat u {{assetName}} wilt verwijderen? Deze actie kan niet ongedaan worden gemaakt.	Tem certeza de que deseja excluir {{assetName}}? Esta ação não pode ser desfeita.	{{assetName}} ö?esini silmek istedi?inizden emin misiniz? Bu i?lem geri al?namaz.	?????? {{assetName}} ??????????	?????? {{assetName}} ??????????	Czy na pewno chcesz usun?? {{assetName}}? Tej czynno?ci nie mo?na cofn??.
+SURVEYMOD_BULK_PERMANENT_DELETE_CONFIRM	Are you sure you want to delete the selected assets ? This action cannot be undone.	Are you sure you want to delete the selected assets? This action cannot be undone.	Êtes-vous sûr de vouloir supprimer les ressources sélectionnées ? Cette action est irréversible.	Sei sicuro di voler eliminare le risorse selezionate? Questa azione non può essere annullata.	¿Estás seguro de que quieres eliminar los recursos seleccionados? Esta acción no se puede deshacer.	Sind Sie sicher, dass Sie die ausgewählten Assets löschen möchten? Diese Aktion kann nicht rückgängig gemacht werden.	Tem a certeza de que pretende eliminar os recursos selecionados? Esta ação não pode ser anulada.	??? ??? ????????? ? ??? ??? ? ????.	Weet u zeker dat u de geselecteerde assets wilt verwijderen? Deze actie kan niet ongedaan worden gemaakt.	Tem certeza de que deseja excluir os recursos selecionados? Esta ação não pode ser desfeita.	Seçilen varl?klar? silmek istedi?inizden emin misiniz? Bu i?lem geri al?namaz.	?????????????????????	?????????????????????	Czy na pewno chcesz usun?? wybrane zasoby? Tej czynno?ci nie mo?na cofn??.
+SURVEYMOD_FOLDER_TRASH_CONFIRM	Are you sure you want to move the folder {{assetName}} and all of its contents, including any sub-folders, to the trash?	Are you sure you want to move the folder {{assetName}} and all of its contents, including any sub-folders, to the bin?	Êtes-vous sûr de vouloir déplacer le dossier {{assetName}} et tout son contenu, y compris les sous-dossiers, vers la corbeille ?	Sei sicuro di voler spostare la cartella {{assetName}} e tutto il suo contenuto, incluse le eventuali sottocartelle, nel cestino?	¿Estás seguro de que quieres mover la carpeta {{assetName}} y todo su contenido, incluidas las subcarpetas, a la papelera?	Sind Sie sicher, dass Sie den Ordner {{assetName}} und seinen gesamten Inhalt einschließlich aller Unterordner in den Papierkorb verschieben möchten?	Tem a certeza de que pretende mover a pasta {{assetName}} e todo o seu conteúdo, incluindo subpastas, para a reciclagem?	?? {{assetName}}? ?? ?? ??? ??? ?? ??? ????? ?????????	Weet u zeker dat u de map {{assetName}} en alle inhoud ervan, inclusief eventuele submappen, naar de prullenbak wilt verplaatsen?	Tem certeza de que deseja mover a pasta {{assetName}} e todo o seu conteúdo, incluindo subpastas, para a lixeira?	{{assetName}} klasörünü ve alt klasörler dahil tüm içeri?ini çöp kutusuna ta??mak istedi?inizden emin misiniz?	???????? {{assetName}} ??????(??????)???????	???????? {{assetName}} ?????????????????????	Czy na pewno chcesz przenie?? folder {{assetName}} wraz z ca?? jego zawarto?ci?, w tym podfolderami, do kosza?
+SURVEYMOD_BULK_TRASH_CONFIRM	Are you sure you want to move all the selected assets and all of its contents or sub-folders if any, to the trash?	Are you sure you want to move all the selected assets and all of their contents or sub-folders, if any, to the bin?	Êtes-vous sûr de vouloir déplacer tous les éléments sélectionnés et tout leur contenu ou sous-dossiers éventuels vers la corbeille ?	Sei sicuro di voler spostare tutte le risorse selezionate e tutto il loro contenuto o eventuali sottocartelle nel cestino?	¿Estás seguro de que quieres mover todos los recursos seleccionados y todo su contenido o subcarpetas, si los hay, a la papelera?	Sind Sie sicher, dass Sie alle ausgewählten Assets und deren gesamten Inhalt einschließlich eventueller Unterordner in den Papierkorb verschieben möchten?	Tem a certeza de que pretende mover todos os recursos selecionados e todo o seu conteúdo ou subpastas, se existirem, para a reciclagem?	??? ?? ??? ?? ?? ? ?? ??? ????? ?????????	Weet u zeker dat u alle geselecteerde assets en alle inhoud of eventuele submappen naar de prullenbak wilt verplaatsen?	Tem certeza de que deseja mover todos os recursos selecionados e todo o seu conteúdo ou subpastas, se houver, para a lixeira?	Seçilen tüm varl?klar? ve varsa tüm içerik veya alt klasörleri çöp kutusuna ta??mak istedi?inizden emin misiniz?	???????????????????????(??)???????	??????????????????????????????????	Czy na pewno chcesz przenie?? wszystkie wybrane zasoby wraz z ca?? ich zawarto?ci? i podfolderami (je?li istniej?) do kosza?
+SURVEYMOD_SURVEY_TRASH_CONFIRM	Are you sure you want to delete {{assetName}} ? It will be moved to the trash.	Are you sure you want to delete {{assetName}}? It will be moved to the bin.	Êtes-vous sûr de vouloir supprimer {{assetName}} ? Il sera déplacé vers la corbeille.	Sei sicuro di voler eliminare {{assetName}}? Verrà spostato nel cestino.	¿Estás seguro de que quieres eliminar {{assetName}}? Se moverá a la papelera.	Sind Sie sicher, dass Sie {{assetName}} löschen möchten? Es wird in den Papierkorb verschoben.	Tem a certeza de que pretende eliminar {{assetName}}? Será movido para a reciclagem.	{{assetName}}?(?) ????????? ????? ?????.	Weet u zeker dat u {{assetName}} wilt verwijderen? Het wordt naar de prullenbak verplaatst.	Tem certeza de que deseja excluir {{assetName}}? Ele será movido para a lixeira.	{{assetName}} ö?esini silmek istedi?inizden emin misiniz? Çöp kutusuna ta??nacak.	?????? {{assetName}} ???????????	?????? {{assetName}} ???????????	Czy na pewno chcesz usun?? {{assetName}}? Zostanie przeniesiony do kosza.
+SURVEYMOD_DESELECT_ALL	Deselect all	Deselect all	Tout désélectionner	Deseleziona tutto	Deseleccionar todo	Alle abwählen	Desselecionar tudo	?? ?? ??	Alles deselecteren	Desmarcar tudo	Tümünü kald?r	????	????	Odznacz wszystko
+SURVEYMOD_MARK_OPTIONAL	Mark Optional	Mark Optional	Marquer comme facultatif	Contrassegna come facoltativo	Marcar como opcional	Als optional markieren	Marcar como opcional	?? ???? ??	Markeren als optioneel	Marcar como opcional	?ste?e ba?l? olarak i?aretle	?????	?????	Oznacz jako opcjonalne
+SURVEYMOD_ANNOUNCE_SUGGESTION_ADD_OPTION	Option added to question {{number}}.	Option added to question {{number}}.	Option ajoutée à la question {{number}}.	Opzione aggiunta alla domanda {{number}}.	Opción añadida a la pregunta {{number}}.	Option zur Frage {{number}} hinzugefügt.	Opção adicionada à pergunta {{number}}.	?? {{number}}? ??? ???????.	Optie toegevoegd aan vraag {{number}}.	Opção adicionada à pergunta {{number}}.	{{number}}. soruya seçenek eklendi.	???????? {{number}}?	???????? {{number}}?	Opcja zosta?a dodana do pytania {{number}}.
+SURVEYMOD_ANNOUNCE_SUGGESTION_REPHRASE	Rephrase applied to question {{number}}.	Rephrase applied to question {{number}}.	Reformulation appliquée à la question {{number}}.	Riformulazione applicata alla domanda {{number}}.	Reformulación aplicada a la pregunta {{number}}.	Umformulierung auf Frage {{number}} angewendet.	Reformulação aplicada à pergunta {{number}}.	?? {{number}}? ?? ??? ???????.	Herformulering toegepast op vraag {{number}}.	Reformulação aplicada à pergunta {{number}}.	{{number}}. soruya yeniden ifade uyguland?.	?????????? {{number}}?	?????????? {{number}}?	Przeformu?owanie zastosowane do pytania {{number}}.
+SURVEYMOD_ANNOUNCE_SUGGESTION_REMOVED_QUESTION	Question {{number}} removed.	Question {{number}} removed.	Question {{number}} supprimée.	Domanda {{number}} rimossa.	Pregunta {{number}} eliminada.	Frage {{number}} entfernt.	Pergunta {{number}} removida.	?? {{number}}?(?) ???????.	Vraag {{number}} verwijderd.	Pergunta {{number}} removida.	{{number}}. soru kald?r?ld?.	?? {{number}} ????	?? {{number}} ????	Pytanie {{number}} zosta?o usuni?te.
+SURVEYMOD_ANNOUNCE_SUGGESTION_REMOVED_OPTION	Option removed from question {{number}}.	Option removed from question {{number}}.	Option supprimée de la question {{number}}.	Opzione rimossa dalla domanda {{number}}.	Opción eliminada de la pregunta {{number}}.	Option aus Frage {{number}} entfernt.	Opção removida da pergunta {{number}}.	?? {{number}}?? ??? ???????.	Optie verwijderd uit vraag {{number}}.	Opção removida da pergunta {{number}}.	{{number}}. sorudan seçenek kald?r?ld?.	?????? {{number}} ????	?????? {{number}} ????	Opcja zosta?a usuni?ta z pytania {{number}}.
+SURVEYMOD_ANNOUNCE_SUGGESTION_DISMISSED	Suggestion dismissed for question {{number}}.	Suggestion dismissed for question {{number}}.	Suggestion ignorée pour la question {{number}}.	Suggerimento ignorato per la domanda {{number}}.	Sugerencia descartada para la pregunta {{number}}.	Vorschlag für Frage {{number}} abgelehnt.	Sugestão ignorada para a pergunta {{number}}.	?? {{number}}? ?? ??? ???????.	Suggestie genegeerd voor vraag {{number}}.	Sugestão ignorada para a pergunta {{number}}.	{{number}}. soru için öneri reddedildi.	?? {{number}} ???????	?? {{number}} ???????	Sugestia dla pytania {{number}} zosta?a odrzucona.
+SURVEYMOD_ANNOUNCE_SUGGESTION_RESOLVED	Suggestion resolved for question {{number}}.	Suggestion resolved for question {{number}}.	Suggestion résolue pour la question {{number}}.	Suggerimento risolto per la domanda {{number}}.	Sugerencia resuelta para la pregunta {{number}}.	Vorschlag für Frage {{number}} gelöst.	Sugestão resolvida para a pergunta {{number}}.	?? {{number}}? ?? ??? ???????.	Suggestie opgelost voor vraag {{number}}.	Sugestão resolvida para a pergunta {{number}}.	{{number}}. soru için öneri çözüldü.	?? {{number}} ???????	?? {{number}} ???????	Sugestia dla pytania {{number}} zosta?a rozwi?zana.
+SURVEYMOD_ANNOUNCE_SUGGESTION_MARK_OPTIONAL	Question {{number}} marked optional.	Question {{number}} marked optional.	Question {{number}} marquée comme facultative.	Domanda {{number}} contrassegnata come facoltativa.	Pregunta {{number}} marcada como opcional.	Frage {{number}} als optional markiert.	Pergunta {{number}} marcada como opcional.	?? {{number}}?(?) ?? ???? ???????.	Vraag {{number}} gemarkeerd als optioneel.	Pergunta {{number}} marcada como opcional.	{{number}}. soru iste?e ba?l? olarak i?aretlendi.	?? {{number}} ???????	?? {{number}} ???????	Pytanie {{number}} zosta?o oznaczone jako opcjonalne.
+SURVEYMOD_SUGGESTION_ADD_OPTION	Suggested Option: Add '{{option}}' as an option.	Suggested Option: Add '{{option}}' as an option.	Option suggérée : Ajouter « {{option}} » comme option.	Opzione suggerita: aggiungi ‘{{option}}’ come opzione.	Opción sugerida: añade ‘{{option}}’ como opción.	Vorgeschlagene Option: ‘{{option}}’ als Option hinzufügen.	Opção sugerida: adicionar ‘{{option}}’ como opção.	??? ??: ‘{{option}}’?(?) ???? ?????.	Voorgestelde optie: ‘{{option}}’ toevoegen als optie.	Opção sugerida: adicionar ‘{{option}}’ como opção.	Önerilen seçenek: ‘{{option}}’ seçenek olarak ekle.	???????{{option}}???????	??????“{{option}}”??????	Sugerowana opcja: Dodaj „{{option}}“ jako opcj?.
+SURVEYMOD_REMAINING	remaining	[number] remaining	[number] restant(s)	[number] rimanenti	[number] restantes	[number] verbleibend	[number] restantes	[number] ??	[number] resterend	[number] restantes	[number] kald?	?? [number]	?? [number]	Pozosta?o [number]
+SURVEYMOD_FIVE_STAR_SCALE	five-star scale	five-star scale	Échelle à cinq étoiles	Scala a cinque stelle	Escala de cinco estrellas	Fünf-Sterne-Skala	Escala de cinco estrelas	5? ??	Vijfsterrenschaal	Escala de cinco estrelas	Be? y?ld?z ölçe?i	??????	????	Skala pi?ciogwiazdkowa
+SURVEYMOD_REMOVE_ROW	Remove row	Remove row	Supprimer la ligne	Rimuovi riga	Eliminar fila	Zeile entfernen	Remover linha	? ??	Rij verwijderen	Remover linha	Sat?r? kald?r	???	???	Usu? wiersz
+SURVEYMOD_SCORE_DISTRIBUTION	Score Distribution	Score Distribution	Répartition des scores	Distribuzione dei punteggi	Distribución de puntuaciones	Punkteverteilung	Distribuição de pontuações	?? ??	Scoreverdeling	Distribuição de pontuações	Puan da??l?m?	????	????	Rozk?ad wyników
+SURVEYMOD_NPS_SUMMARY	NPS Summary	NPS Summary	Résumé NPS	Riepilogo NPS	Resumen NPS	NPS-Zusammenfassung	Resumo NPS	NPS ??	NPS-samenvatting	Resumo NPS	NPS özeti	NPS ??	NPS ??	Podsumowanie NPS
+SURVEYMOD_GO_BACK_TO_SURVEY	Go back to survey	Go back to survey	Retour au questionnaire	Torna al questionario	Volver a la encuesta	Zurück zur Umfrage	Voltar ao questionário	???? ????	Terug naar enquête	Voltar à pesquisa	Ankete geri dön	????	????	Wró? do ankiety
+SURVEYMOD_QUESTION_OPTIONAL	Question ${questionNumber} marked optional.	Question ${questionNumber} marked optional.	Question ${questionNumber} marquée comme facultative.	Domanda ${questionNumber} contrassegnata come facoltativa.	Pregunta ${questionNumber} marcada como opcional.	Frage ${questionNumber} als optional markiert.	Pergunta ${questionNumber} marcada como opcional.	?? ${questionNumber}?(?) ?? ???? ???????.	Vraag ${questionNumber} gemarkeerd als optioneel.	Pergunta ${questionNumber} marcada como opcional.	${questionNumber}. soru iste?e ba?l? olarak i?aretlendi.	?? ${questionNumber} ???????	?? ${questionNumber} ???????	Pytanie ${questionNumber} zosta?o oznaczone jako opcjonalne.
+SURVEYMOD_FIELD_REQUIRED	This field is required	This field is required	Ce champ est obligatoire	Questo campo è obbligatorio	Este campo es obligatorio	Dieses Feld ist erforderlich	Este campo é obrigatório	? ??? ?????	Dit veld is verplicht	Este campo é obrigatório	Bu alan zorunludur	????????	???????	To pole jest wymagane
+SURVEYMOD_TT_REVALIDATING_YOUR_SURVEY	Revalidating your survey 	Revalidating your survey	Revalidation de votre questionnaire en cours	Nuova convalida del questionario in corso	Revalidando tu encuesta	Ihre Umfrage wird erneut validiert	A revalidar o seu questionário	??? ????? ????	Uw enquête wordt opnieuw gevalideerd	Revalidando sua pesquisa	Anketiniz yeniden do?rulan?yor	??????????	??????????	Trwa ponowna weryfikacja ankiety
+SURVEYMOD_TT_SURVEY_NOT_VALIDATED	Survey not validated	Survey not validated	Questionnaire non validé	Questionario non convalidato	Encuesta no validada	Umfrage nicht validiert	Questionário não validado	??? ???? ?????	Enquête niet gevalideerd	Pesquisa não validada	Anket do?rulanmad?	?????	?????	Ankieta nie zweryfikowana
+SURVEYMOD_TM_SURVEY_COULD_NOT_BE_VALIDATED	Your survey could not be validated. Please try again.	Your survey could not be validated. Please try again.	Votre questionnaire n'a pas pu être validé. Veuillez réessayer.	Il questionario non ha potuto essere convalidato. Riprova.	Tu encuesta no ha podido validarse. Inténtalo de nuevo.	Ihre Umfrage konnte nicht validiert werden. Bitte versuchen Sie es erneut.	O seu questionário não pôde ser validado. Tente novamente.	??? ??? ? ????. ?? ??? ???.	Uw enquête kon niet worden gevalideerd. Probeer het opnieuw.	Sua pesquisa não pôde ser validada. Tente novamente.	Anketiniz do?rulanamad?. Lütfen yeniden deneyin.	?????????????	?????????????	Nie mo?na zweryfikowa? Twojej ankiety. Spróbuj ponownie.
+SURVEYMOD_TT_REVALIDATION_NEEDED	Revalidation needed	Revalidation needed	Revalidation requise	Nuova convalida necessaria	Revalidación necesaria	Erneute Validierung erforderlich	Revalidação necessária	??? ??	Hervalidatie vereist	Revalidação necessária	Yeniden do?rulama gerekli	??????	??????	Wymagana ponowna weryfikacja
+SURVEYMOD_TM_SURVEY_HAS_CHANGED	Your survey has changed. Please revalidate before publishing.	Your survey has changed. Please revalidate before publishing.	Votre questionnaire a été modifié. Veuillez le revalider avant de le publier.	Il tuo questionario è stato modificato. Esegui nuovamente la convalida prima di pubblicarlo.	Tu encuesta ha cambiado. Vuelve a validarla antes de publicarla.	Ihre Umfrage hat sich geändert. Bitte erneut validieren, bevor Sie sie veröffentlichen.	O seu questionário foi alterado. Revalide antes de publicar.	??? ???????. ?? ?? ???? ???.	Uw enquête is gewijzigd. Valideer opnieuw voor publicatie.	Sua pesquisa foi alterada. Revalide antes de publicar.	Anketiniz de?i?ti. Yay?nlamadan önce lütfen yeniden do?rulay?n.	??????????????????	??????????????????	Twoja ankieta uleg?a zmianie. Zweryfikuj ponownie przed publikacj?.
+SURVEYMOD_TOOLTIP_REVALIDATE	You edited this question. Revalidate to continue.	You edited this question. Revalidate to continue.	Vous avez modifié cette question. Revalidez pour continuer.	Hai modificato questa domanda. Esegui nuovamente la convalida per continuare.	Has editado esta pregunta. Vuelve a validar para continuar.	Sie haben diese Frage bearbeitet. Erneut validieren, um fortzufahren.	Editou esta pergunta. Revalide para continuar.	? ??? ??????. ????? ??????.	U heeft deze vraag bewerkt. Valideer opnieuw om door te gaan.	Você editou esta pergunta. Revalide para continuar.	Bu soruyu düzenlediniz. Devam etmek için yeniden do?rulay?n.	?????????????????	?????????????????	Edytowa?e?(-a?) to pytanie. Zweryfikuj ponownie, aby kontynuowa?.
+SURVEYMOD_EXIT_SCREEN	Exit full screen	Exit full screen	Quitter le mode plein écran	Esci dalla schermata intera	Salir de pantalla completa	Vollbild beenden	Sair do ecrã inteiro	?? ?? ??	Volledig scherm verlaten	Sair da tela cheia	Tam ekrandan ç?k	?????	????	Wyjd? z trybu pe?noekranowego
+SURVEYMOD_REPHRASE_FAILED	The rephrase could not be applied because its response was incomplete or invalid. Your question was not changed. Please try again.	The rephrase could not be applied because its response was incomplete or invalid. Your question was not changed. Please try again.	La reformulation n'a pas pu être appliquée car sa réponse était incomplète ou invalide. Votre question n'a pas été modifiée. Veuillez réessayer.	La riformulazione non ha potuto essere applicata perché la risposta era incompleta o non valida. La domanda non è stata modificata. Riprova.	La reformulación no pudo aplicarse porque su respuesta era incompleta o no válida. Tu pregunta no ha sido modificada. Inténtalo de nuevo.	Die Umformulierung konnte nicht angewendet werden, da die Antwort unvollständig oder ungültig war. Ihre Frage wurde nicht geändert. Bitte versuchen Sie es erneut.	A reformulação não pôde ser aplicada porque a resposta estava incompleta ou inválida. A sua pergunta não foi alterada. Tente novamente.	??? ?????? ???? ?? ?? ??? ??? ? ????. ??? ???? ?????. ?? ??? ???.	De herformulering kon niet worden toegepast omdat het antwoord onvolledig of ongeldig was. Uw vraag is niet gewijzigd. Probeer het opnieuw.	A reformulação não pôde ser aplicada porque a resposta estava incompleta ou inválida. Sua pergunta não foi alterada. Tente novamente.	Yeniden ifade uygulanamad? çünkü yan?t eksik veya geçersizdi. Sorunuz de?i?tirilmedi. Lütfen yeniden deneyin.	????????,????????????????????????	?????????????????????????????????	Nie mo?na zastosowa? przeformu?owania, poniewa? odpowied? by?a niekompletna lub nieprawid?owa. Twoje pytanie nie zosta?o zmienione. Spróbuj ponownie.
