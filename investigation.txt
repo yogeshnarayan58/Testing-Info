@@ -1,91 +1,8 @@
 INCOFORGETECH+yogesh.upadhyay@ENCOPDBANLT0828 UCRT64 ~/projects/disc-fe-omni-survey-mod/e2e (feature/survey-home-automation)
 $ npx playwright test tests/survey/survey-home.spec.ts --project=chromium --workers=1
-◇ injected env (21) from .env // tip: ⌘ suppress logs { quiet: true }
+◇ injected env (21) from .env // tip: ⌘ custom filepath { path: '/custom/path/.env' }
 isLambdaTest = false
-◇ injected env (0) from .env // tip: ◈ secrets for agents [www.dotenvx.com]
-Starting global setup...
-Old authentication state deleted.
-Logging in to https://si.connect.nielseniq.io/reportexperience-dev/...
-No auth state found - login required
-Starting login process...
-Global setup failed: locator.click: Timeout 15000ms exceeded.
-Call log:
-  - waiting for locator('role=button[name="Verify"]')
-    - locator resolved to <button disabled type="submit" id="btnSignIn" data-id="button" class="is-disabled" aria-disabled="true" data-skform="signonForm" data-skcomponent="skbutton" data-skbuttonvalue="SIGNON" data-skbuttontype="form-submit" data-require-filled="#password">…</button>
-  - attempting click action
-    2 × waiting for element to be visible, enabled and stable
-      - element is not enabled
-    - retrying click action
-    - waiting 20ms
-    2 × waiting for element to be visible, enabled and stable
-      - element is not enabled
-    - retrying click action
-      - waiting 100ms
-    28 × waiting for element to be visible, enabled and stable
-       - element is not enabled
-     - retrying click action
-       - waiting 500ms
-
-    at WebElement.click (C:\Users\yogesh.upadhyay\projects\disc-fe-omni-survey-mod\e2e\node_modules\@gfk\gta\core\web\webElement.ts:71:10)
-    at LoginPage.login (C:\Users\yogesh.upadhyay\projects\disc-fe-omni-survey-mod\e2e\page-objects\common\login.page.ts:68:124)
-    at globalSetup (C:\Users\yogesh.upadhyay\projects\disc-fe-omni-survey-mod\e2e\helpers\global-setup.ts:38:5) {
-  log: [
-    `  - waiting for locator('role=button[name="Verify"]')`,
-    '    - locator resolved to <button disabled type="submit" id="btnSignIn" data-id="button" class="is-disabled" aria-disabled="true" data-skform="signonForm" data-skcomponent="skbutton" data-skbuttonvalue="SIGNON" data-skbuttontype="form-submit" data-require-filled="#password">…</button>',
-    '  - attempting click action',
-    '    2 × waiting for element to be visible, enabled and stable',
-    '      - element is not enabled',
-    '    - retrying click action',
-    '    - waiting 20ms',
-    '    2 × waiting for element to be visible, enabled and stable',
-    '      - element is not enabled',
-    '    - retrying click action',
-    '      - waiting 100ms',
-    '    28 × waiting for element to be visible, enabled and stable',
-    '       - element is not enabled',
-    '     - retrying click action',
-    '       - waiting 500ms'
-  ],
-  name: 'TimeoutError'
-}
-Global setup completed. Auth state saved.
-Error: Global setup failed: locator.click: Timeout 15000ms exceeded.
-Call log:
-  - waiting for locator('role=button[name="Verify"]')
-    - locator resolved to <button disabled type="submit" id="btnSignIn" data-id="button" class="is-disabled" aria-disabled="true" data-skform="signonForm" data-skcomponent="skbutton" data-skbuttonvalue="SIGNON" data-skbuttontype="form-submit" data-require-filled="#password">…</button>
-  - attempting click action
-    2 × waiting for element to be visible, enabled and stable
-      - element is not enabled
-    - retrying click action
-    - waiting 20ms
-    2 × waiting for element to be visible, enabled and stable
-      - element is not enabled
-    - retrying click action
-      - waiting 100ms
-    28 × waiting for element to be visible, enabled and stable
-       - element is not enabled
-     - retrying click action
-       - waiting 500ms
-
-
-   at ..\helpers\global-setup.ts:50
-
-  48 |     console.error('Global setup failed:', error);
-  49 |     if (error instanceof Error) {
-> 50 |       throw new Error(`Global setup failed: ${error.message}`);
-     |             ^
-  51 |     }
-  52 |     throw new Error('Global setup failed with an unknown error');
-  53 |   } finally {
-    at globalSetup (C:\Users\yogesh.upadhyay\projects\disc-fe-omni-survey-mod\e2e\helpers\global-setup.ts:50:13)
-
-
------------------------------
-INCOFORGETECH+yogesh.upadhyay@ENCOPDBANLT0828 UCRT64 ~/projects/disc-fe-omni-survey-mod/e2e (feature/survey-home-automation)
-$ npx playwright test tests/survey/start-with-prompt.spec.ts --project=chromium --workers=1
-◇ injected env (21) from .env // tip: ◈ encrypted .env [www.dotenvx.com]
-isLambdaTest = false
-◇ injected env (0) from .env // tip: ⌘ multiple files { path: ['.env.local', '.env'] }
+◇ injected env (0) from .env // tip: ⌁ auth for agents [www.vestauth.com]
 Starting global setup...
 Logging in to https://si.connect.nielseniq.io/reportexperience-dev/...
 No auth state found - login required
@@ -95,36 +12,98 @@ Terms page not shown or already accepted, continuing login...
 FMS toggle "Enable Survey Modernization in FMS" was OFF, turned ON successfully
 Login process completed successfully. Landed on https://si.connect.nielseniq.io/reportexperience-dev/survey
 Switching user language to en-US...
-Global setup failed: Error: Failed to set the user locale to 'en-US': Failed to read the user locale: Failed to open the profile settings: Account settings category not visible after 60000ms
-    at ProfilePage.setUserLocale (C:\Users\yogesh.upadhyay\projects\disc-fe-omni-survey-mod\e2e\page-objects\common\profile.page.ts:123:13)
-    at globalSetup (C:\Users\yogesh.upadhyay\projects\disc-fe-omni-survey-mod\e2e\helpers\global-setup.ts:41:5)
-    at Object.setup (C:\Users\yogesh.upadhyay\projects\disc-fe-omni-survey-mod\e2e\node_modules\playwright\lib\runner\index.js:6660:27)
-    at taskLoop (C:\Users\yogesh.upadhyay\projects\disc-fe-omni-survey-mod\e2e\node_modules\playwright\lib\runner\index.js:6434:11)
-    at _TaskRunner.runDeferCleanup (C:\Users\yogesh.upadhyay\projects\disc-fe-omni-survey-mod\e2e\node_modules\playwright\lib\runner\index.js:6450:5)
-    at _TaskRunner.run (C:\Users\yogesh.upadhyay\projects\disc-fe-omni-survey-mod\e2e\node_modules\playwright\lib\runner\index.js:6414:33)
-    at runTasks (C:\Users\yogesh.upadhyay\projects\disc-fe-omni-survey-mod\e2e\node_modules\playwright\lib\runner\index.js:6581:18)
-    at Object.runAllTestsWithConfig (C:\Users\yogesh.upadhyay\projects\disc-fe-omni-survey-mod\e2e\node_modules\playwright\lib\runner\index.js:7248:18)
-    at runTests (C:\Users\yogesh.upadhyay\projects\disc-fe-omni-survey-mod\e2e\node_modules\playwright\lib\cli\testActions.js:91:18)
-    at _Command.<anonymous> (C:\Users\yogesh.upadhyay\projects\disc-fe-omni-survey-mod\e2e\node_modules\playwright\lib\program.js:55:7)
+Current language: 'English (United States)', expected: 'English (United States)'
+Already in en-US, skipping language switch
+User language set to en-US.
+Authentication successful. New auth state created.
 Global setup completed. Auth state saved.
-Error: Global setup failed: Failed to set the user locale to 'en-US': Failed to read the user locale: Failed to open the profile settings: Account settings category not visible after 60000ms
 
-   at ..\helpers\global-setup.ts:50
+Running 9 tests using 1 worker
 
-  48 |     console.error('Global setup failed:', error);
-  49 |     if (error instanceof Error) {
-> 50 |       throw new Error(`Global setup failed: ${error.message}`);
-     |             ^
-  51 |     }
-  52 |     throw new Error('Global setup failed with an unknown error');
-  53 |   } finally {
-    at globalSetup (C:\Users\yogesh.upadhyay\projects\disc-fe-omni-survey-mod\e2e\helpers\global-setup.ts:50:13)
-
-
-To open last HTML report run:
-
-  npx playwright show-report
+◇ injected env (0) from .env // tip: ◈ secrets for agents [www.dotenvx.com]
+isLambdaTest = false
+  ✓  1 …e with at least one survey @SurveyHome @SurveyHomeSetup (18.2s)
+Auth state loaded from storage/auth.json
+  ✓  2 …alid survey status cards @SurveyHome @SurveyHomeWelcome (231ms)
+  ✓  3 …ess bar and Upgrade plan @SurveyHome @SurveyHomeCredits (296ms)
+  ✓  4 … surveys" link is visible @SurveyHome @SurveyHomeViewAll (85ms)
+  ✓  5 … description and meta @SurveyHome @SurveyHomeQuickTiles (392ms)
+  ✓  6 …t is only visible @SurveyHome @SurveyHomeQuickTileClick (21.2s)
+  ✓  7 …h image, title and subtitle @SurveyHome @SurveyHomeHelp (870ms)
+  ✓  8 … with title and description @SurveyHome @SurveyHomeMore (319ms)
+  ✘  9 …es to My assets @SurveyHome @SurveyHomeViewAllNavigation (1.1m)
 
 
-INCOFORGETECH+yogesh.upadhyay@ENCOPDBANLT0828 UCRT64 ~/projects/disc-fe-omni-survey-mod/e2e (feature/survey-home-automation)
-$ 
+  1) [chromium] › tests\survey\survey-home.spec.ts:176:3 › Survey Home › TC_HOME_05: "View all surveys" navigates to My assets @SurveyHome @SurveyHomeViewAllNavigation 
+
+    Error: URL did not contain "my-assets/survey" within 60000ms, got "https://si.connect.nielseniq.io/reportexperience-dev/my-assets/report/my-assets"
+
+       at ..\page-objects\survey\survey-home.page.ts:147
+
+      145 |       await this.webActionHandler.delay(UI_STATE_UPDATE_DELAY);
+      146 |     } while (Date.now() < deadline);
+    > 147 |     throw new Error(`URL did not contain "${part}" within ${timeoutMs}ms, got "${currentUrl}"`);
+          |           ^
+      148 |   }
+      149 |
+      150 |   /** Full text of the Product Offering modal (resource `productOfferingModal` from select-panelist.locator.json), used to check the offered options. */
+        at SurveyHomePage.waitForUrlContaining (C:\Users\yogesh.upadhyay\projects\disc-fe-omni-survey-mod\e2e\page-objects\survey\survey-home.page.ts:147:11)
+        at C:\Users\yogesh.upadhyay\projects\disc-fe-omni-survey-mod\e2e\tests\survey\survey-home.spec.ts:181:24
+
+    attachment #1: screenshot (image/png) ─────────────────────────────
+    test-results\survey-survey-home-Survey--7b7bf-veys-navigates-to-My-assets-chromium\test-failed-1.png
+    ───────────────────────────────────────────────────────────────────
+
+    Error Context: test-results\survey-survey-home-Survey--7b7bf-veys-navigates-to-My-assets-chromium\error-context.md
+
+    attachment #3: survey-home-video (video/webm) ─────────────────────
+    test-results\survey-survey-home-Survey--7b7bf-veys-navigates-to-My-assets-chromium\attachments\survey-home-video-e1f42cc58e5c1ef218157ea45a90e590eda00b82.webm
+    ───────────────────────────────────────────────────────────────────
+
+    Error Context: test-results\survey-survey-home-Survey--7b7bf-veys-navigates-to-My-assets-chromium\error-context.md
+
+    attachment #5: trace (application/zip) ────────────────────────────
+    test-results\survey-survey-home-Survey--7b7bf-veys-navigates-to-My-assets-chromium\trace.zip
+    Usage:
+
+        npx playwright show-trace test-results\survey-survey-home-Survey--7b7bf-veys-navigates-to-My-assets-chromium\trace.zip
+
+    ───────────────────────────────────────────────────────────────────
+
+  1 failed
+    [chromium] › tests\survey\survey-home.spec.ts:176:3 › Survey Home › TC_HOME_05: "View all surveys" navigates to My assets @SurveyHome @SurveyHomeViewAllNavigation 
+  8 passed (3.7m)
+--------------------------------------------------
+TC_HOME_05: "View all surveys" navigates to My assets
+survey/survey-home.spec.ts:176
+1.1m
+chromiumSurveyHomeSurveyHomeViewAllNavigation
+serial
+Copy prompt
+Error: URL did not contain "my-assets/survey" within 60000ms, got "https://si.connect.nielseniq.io/reportexperience-dev/my-assets/report/my-assets"
+
+   at ..\page-objects\survey\survey-home.page.ts:147
+
+  145 |       await this.webActionHandler.delay(UI_STATE_UPDATE_DELAY);
+  146 |     } while (Date.now() < deadline);
+> 147 |     throw new Error(`URL did not contain "${part}" within ${timeoutMs}ms, got "${currentUrl}"`);
+      |           ^
+  148 |   }
+  149 |
+  150 |   /** Full text of the Product Offering modal (resource `productOfferingModal` from select-panelist.locator.json), used to check the offered options. */
+    at SurveyHomePage.waitForUrlContaining (C:\Users\yogesh.upadhyay\projects\disc-fe-omni-survey-mod\e2e\page-objects\survey\survey-home.page.ts:147:11)
+    at C:\Users\yogesh.upadhyay\projects\disc-fe-omni-survey-mod\e2e\tests\survey\survey-home.spec.ts:181:24
+Filter steps
+Before Hooks
+17ms
+Navigate si.connect.nielseniq.io/reportexperience-dev/survey— ../node_modules/@gfk/gta/core/web/webActions.ts:627
+1.6s
+Wait for selector locator('niq-report-card:not(:has(niq-report-card)):has(:text-matches("^(Draft|In progress|Closed)$"))').first().or(locator('niq-text:is(:text-is("Welcome, let\'s get started"), :has(:text-is("Welcome…— ../page-objects/survey/survey-home.page.ts:102
+3.5s
+Wait for selector locator('niq-link:has-text("View all surveys")').first()— ../node_modules/@gfk/gta/core/web/webElement.ts:587
+25ms
+Click locator('niq-link:has-text("View all surveys")').first()— ../node_modules/@gfk/gta/core/web/webElement.ts:71
+493ms
+After Hooks
+1.9s
+Worker Cleanup
