@@ -1,9 +1,10 @@
 INCOFORGETECH+yogesh.upadhyay@ENCOPDBANLT0828 UCRT64 ~/projects/disc-fe-omni-survey-mod/e2e (feature/survey-home-automation)
 $ npx playwright test tests/survey/survey-home.spec.ts --project=chromium --workers=1
-◇ injected env (21) from .env // tip: ⌘ custom filepath { path: '/custom/path/.env' }
+◇ injected env (21) from .env // tip: ⌘ override existing { override: true }
 isLambdaTest = false
-◇ injected env (0) from .env // tip: ⌁ auth for agents [www.vestauth.com]
+◇ injected env (0) from .env // tip: ⌘ override existing { override: true }
 Starting global setup...
+Old authentication state deleted.
 Logging in to https://si.connect.nielseniq.io/reportexperience-dev/...
 No auth state found - login required
 Starting login process...
@@ -20,90 +21,19 @@ Global setup completed. Auth state saved.
 
 Running 9 tests using 1 worker
 
-◇ injected env (0) from .env // tip: ◈ secrets for agents [www.dotenvx.com]
+◇ injected env (0) from .env // tip: ⌘ enable debugging { debug: true }
 isLambdaTest = false
-  ✓  1 …e with at least one survey @SurveyHome @SurveyHomeSetup (18.2s)
+  ✓  1 …e with at least one survey @SurveyHome @SurveyHomeSetup (32.3s)
 Auth state loaded from storage/auth.json
-  ✓  2 …alid survey status cards @SurveyHome @SurveyHomeWelcome (231ms)
-  ✓  3 …ess bar and Upgrade plan @SurveyHome @SurveyHomeCredits (296ms)
-  ✓  4 … surveys" link is visible @SurveyHome @SurveyHomeViewAll (85ms)
-  ✓  5 … description and meta @SurveyHome @SurveyHomeQuickTiles (392ms)
-  ✓  6 …t is only visible @SurveyHome @SurveyHomeQuickTileClick (21.2s)
-  ✓  7 …h image, title and subtitle @SurveyHome @SurveyHomeHelp (870ms)
-  ✓  8 … with title and description @SurveyHome @SurveyHomeMore (319ms)
-  ✘  9 …es to My assets @SurveyHome @SurveyHomeViewAllNavigation (1.1m)
+FMS toggle "Enable Survey Modernization in FMS" was OFF, turned ON successfully
+  ✓  2 …alid survey status cards @SurveyHome @SurveyHomeWelcome (311ms)
+  ✓  3 …ess bar and Upgrade plan @SurveyHome @SurveyHomeCredits (221ms)
+  ✓  4 … surveys" link is visible @SurveyHome @SurveyHomeViewAll (61ms)
+  ✓  5 … description and meta @SurveyHome @SurveyHomeQuickTiles (246ms)
+  ✓  6 …t is only visible @SurveyHome @SurveyHomeQuickTileClick (19.2s)
+  ✓  7 …h image, title and subtitle @SurveyHome @SurveyHomeHelp (680ms)
+  ✓  8 … with title and description @SurveyHome @SurveyHomeMore (219ms)
+  ✓  9 …es to My assets @SurveyHome @SurveyHomeViewAllNavigation (7.2s)
 
+  9 passed (2.2m)
 
-  1) [chromium] › tests\survey\survey-home.spec.ts:176:3 › Survey Home › TC_HOME_05: "View all surveys" navigates to My assets @SurveyHome @SurveyHomeViewAllNavigation 
-
-    Error: URL did not contain "my-assets/survey" within 60000ms, got "https://si.connect.nielseniq.io/reportexperience-dev/my-assets/report/my-assets"
-
-       at ..\page-objects\survey\survey-home.page.ts:147
-
-      145 |       await this.webActionHandler.delay(UI_STATE_UPDATE_DELAY);
-      146 |     } while (Date.now() < deadline);
-    > 147 |     throw new Error(`URL did not contain "${part}" within ${timeoutMs}ms, got "${currentUrl}"`);
-          |           ^
-      148 |   }
-      149 |
-      150 |   /** Full text of the Product Offering modal (resource `productOfferingModal` from select-panelist.locator.json), used to check the offered options. */
-        at SurveyHomePage.waitForUrlContaining (C:\Users\yogesh.upadhyay\projects\disc-fe-omni-survey-mod\e2e\page-objects\survey\survey-home.page.ts:147:11)
-        at C:\Users\yogesh.upadhyay\projects\disc-fe-omni-survey-mod\e2e\tests\survey\survey-home.spec.ts:181:24
-
-    attachment #1: screenshot (image/png) ─────────────────────────────
-    test-results\survey-survey-home-Survey--7b7bf-veys-navigates-to-My-assets-chromium\test-failed-1.png
-    ───────────────────────────────────────────────────────────────────
-
-    Error Context: test-results\survey-survey-home-Survey--7b7bf-veys-navigates-to-My-assets-chromium\error-context.md
-
-    attachment #3: survey-home-video (video/webm) ─────────────────────
-    test-results\survey-survey-home-Survey--7b7bf-veys-navigates-to-My-assets-chromium\attachments\survey-home-video-e1f42cc58e5c1ef218157ea45a90e590eda00b82.webm
-    ───────────────────────────────────────────────────────────────────
-
-    Error Context: test-results\survey-survey-home-Survey--7b7bf-veys-navigates-to-My-assets-chromium\error-context.md
-
-    attachment #5: trace (application/zip) ────────────────────────────
-    test-results\survey-survey-home-Survey--7b7bf-veys-navigates-to-My-assets-chromium\trace.zip
-    Usage:
-
-        npx playwright show-trace test-results\survey-survey-home-Survey--7b7bf-veys-navigates-to-My-assets-chromium\trace.zip
-
-    ───────────────────────────────────────────────────────────────────
-
-  1 failed
-    [chromium] › tests\survey\survey-home.spec.ts:176:3 › Survey Home › TC_HOME_05: "View all surveys" navigates to My assets @SurveyHome @SurveyHomeViewAllNavigation 
-  8 passed (3.7m)
---------------------------------------------------
-TC_HOME_05: "View all surveys" navigates to My assets
-survey/survey-home.spec.ts:176
-1.1m
-chromiumSurveyHomeSurveyHomeViewAllNavigation
-serial
-Copy prompt
-Error: URL did not contain "my-assets/survey" within 60000ms, got "https://si.connect.nielseniq.io/reportexperience-dev/my-assets/report/my-assets"
-
-   at ..\page-objects\survey\survey-home.page.ts:147
-
-  145 |       await this.webActionHandler.delay(UI_STATE_UPDATE_DELAY);
-  146 |     } while (Date.now() < deadline);
-> 147 |     throw new Error(`URL did not contain "${part}" within ${timeoutMs}ms, got "${currentUrl}"`);
-      |           ^
-  148 |   }
-  149 |
-  150 |   /** Full text of the Product Offering modal (resource `productOfferingModal` from select-panelist.locator.json), used to check the offered options. */
-    at SurveyHomePage.waitForUrlContaining (C:\Users\yogesh.upadhyay\projects\disc-fe-omni-survey-mod\e2e\page-objects\survey\survey-home.page.ts:147:11)
-    at C:\Users\yogesh.upadhyay\projects\disc-fe-omni-survey-mod\e2e\tests\survey\survey-home.spec.ts:181:24
-Filter steps
-Before Hooks
-17ms
-Navigate si.connect.nielseniq.io/reportexperience-dev/survey— ../node_modules/@gfk/gta/core/web/webActions.ts:627
-1.6s
-Wait for selector locator('niq-report-card:not(:has(niq-report-card)):has(:text-matches("^(Draft|In progress|Closed)$"))').first().or(locator('niq-text:is(:text-is("Welcome, let\'s get started"), :has(:text-is("Welcome…— ../page-objects/survey/survey-home.page.ts:102
-3.5s
-Wait for selector locator('niq-link:has-text("View all surveys")').first()— ../node_modules/@gfk/gta/core/web/webElement.ts:587
-25ms
-Click locator('niq-link:has-text("View all surveys")').first()— ../node_modules/@gfk/gta/core/web/webElement.ts:71
-493ms
-After Hooks
-1.9s
-Worker Cleanup
