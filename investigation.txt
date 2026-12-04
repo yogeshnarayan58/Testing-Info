@@ -1,352 +1,92 @@
-# Survey Home page — automation investigation (read-only)
-
-Scope: route `/survey` (library route `''`, `pathMatch: 'full'`) → `SurveyHomepageComponent`.
-Method: file reading / search only inside `libs/survey-mod-lib/src/**`, `src/app/**`, `e2e/**` (no node_modules, dist, .angular). Nothing was edited; proposed ids are suggestions only.
-
-## 1. Files
-
-| Purpose | File |
-|---|---|
-| Route registration (lib) | `libs/survey-mod-lib/src/lib/survey-mod.routes.ts` (`SURVEY_MOD_ROUTES[0]`: `path: ''`, `loadComponent: loadSurveyHomepage`) |
-| Route registration (dev app) | `src/app/app.routes.ts` (`path: 'survey'`, children `SURVEY_MOD_ROUTES`; `**` redirects to `survey`) |
-| Template | `libs/survey-mod-lib/src/lib/features/survey-home/components/survey-homepage/survey-homepage.component.html` |
-| Component logic | `libs/survey-mod-lib/src/lib/features/survey-home/components/survey-homepage/survey-homepage.component.ts` |
-| Styles | `libs/survey-mod-lib/src/lib/features/survey-home/components/survey-homepage/survey-homepage.component.scss` |
-| Static data / constants | `libs/survey-mod-lib/src/lib/features/survey-home/models/survey-home.ts` |
-| Status → label/icon map | `libs/survey-mod-lib/src/lib/features/my-assets/constants/survey-status.constant.ts` (`SURVEY_STATUS_DISPLAY`) |
-| Status enum | `libs/survey-mod-lib/src/lib/features/build-survey/models/build-survey.ts` (`SurveyStatusType`) |
-| Surveys API | `libs/survey-mod-lib/src/lib/features/my-assets/services/survey-asset-api.service.ts` (`fetchSurveyAssets`) |
-| API request body | `libs/survey-mod-lib/src/lib/features/my-assets/utils/asset-catalog-request.util.ts` (`buildAssetCatalogRequest`) |
-| Card click URL normalisation | `libs/survey-mod-lib/src/lib/features/my-assets/services/survey-grid-handler.service.ts` (`getSafeLaunchUrl`) |
-| Existing unit spec | `libs/survey-mod-lib/src/lib/features/survey-home/components/survey-homepage/survey-homepage.component.spec.ts` |
-
-Key facts:
-
-- The **only** `data-testid` on the page is `[attr.data-testid]="'quick-survey-' + card.id"` on the three Quick Survey tiles. Everything else has **no** test id (only CSS classes). Note it uses `data-testid` (no hyphen) whereas the rest of the repo uses `data-test-id`.
-- No route `title:` is set anywhere (`survey-mod.routes.ts`, `app.routes.ts`) → the browser tab title "Surveys" is **missing** from this repo (set by the host / `index.html`). The on-page "Surveys" label is `SURVEYMOD_SURVEYS_LABEL`.
-- No feature toggle, role or guard hides any section of the home page (no `canActivate` on the `''` route; the component has no toggle/role checks). The only toggle that matters is the host-side FMS toggle "Enable Survey Modernization in FMS" (handled by `e2e/page-objects/common/feature-toggle.page.ts`) which decides whether `/survey` serves the modernised UI at all.
-- Translation JSON files are **not** in this repo: `src/app/app.config.ts` uses `translatationBundleLoader` from `@nielseniq/crf-translate` (plus `assets/i18n/@nielsen/*` / `@nielseniq/athena-core` bundles). Every `SURVEYMOD_*` key below is resolved at runtime by that package → actual English strings are **missing** from the workspace; what is listed as "expected text" comes from the task description / existing e2e locators.
-- Component is `OnPush` with signals; the surveys list renders a `.survey-mod-shimmer-overlay` while `isLoadingSurveys()` is true.
-
-## 2. Data sources
-
-| Data | Source | Notes |
-|---|---|---|
-| Recent survey cards | `SurveyAssetApiService.fetchSurveyAssets(0, SURVEY_HOME_FETCH_LIMIT /*4*/, undefined, undefined, undefined /*tab default MY_ASSETS*/, true /*surveyTypesOnly*/)` → `POST {environment.apiUrls.assetCatalogDiscovery}` (cached, `cacheTag = getAssetCatalogCacheTag(MY_ASSETS)`) | Body built by `buildAssetCatalogRequest`: `pageCount: 4`, `pageNumber: 1`, `primarySort: 'DATE'`, `sortOrder: 'DESC'`, asset filter `assetType: DISCOVER_SURVEY` only (folders excluded because `surveyTypesOnly`). Preceded by `UserService.getUserData()` (timezone). Response: `data.assets[]`, `data.summary.totalAssets` / `summary.totalAssets`. |
-| `isNewUser()` | `computed(() => loadedSuccessfully() && surveys().length === 0 && surveyTotalCount() === 0)` | Only true after a **successful** API response with zero assets. On API error → `exceptionHandlingService.handleApiError(err)`, `loadedSuccessfully` stays false → existing-user layout with empty list. |
-| Survey Credits | **Hard-coded** constants `SURVEY_CREDITS` (`used 480, total 600, remaining 120, resetText 'Resets Jan 1'`) and `SURVEY_CREDITS_NO_USAGE` (`used 0, remaining 600`, same total/resetText) | Picked by `surveyCredits = computed(() => isNewUser() ? SURVEY_CREDITS_NO_USAGE : SURVEY_CREDITS)`. **No API.** |
-| "N/M responses" text | **Hard-coded** `SURVEY_PREVIEW_RESPONSE_COUNTS = ['500/500 responses','400/800 responses','250/600 responses','0/0 responses']` indexed by card position; `DEFAULT_RESPONSE_COUNT = '0/0 responses'` | Only used when internal status is `in-progress` or `closed`; drafts always get `'0/0 responses'` and don't render the progress row. **Not real data.** |
-| Quick Survey cards | `QUICK_SURVEY_CARDS` constant (translation keys) | — |
-| Help & learning | `HELP_ITEMS` constant (**hard-coded English**, not translated) | — |
-| More from Survey | `FEATURE_CARDS` constant (**hard-coded English**, not translated) | — |
-| Prebuilt surveys | `PREBUILT_SURVEYS` constant — template block is **commented out** ("HIDDEN FOR PI4 OOS") | Not rendered. |
-
-## 3. Element table
-
-Legend — Existing id: `—` = none. Dynamic?: whether the element is inside `@for` / has interpolated content. Proposed ids follow the repo's `data-test-id` convention (kebab-case, index/id suffix where repeated).
-
-### 3.1 Page title
-
-| Element | File | Existing id | Dynamic? | Proposed id | Source of text/data |
-|---|---|---|---|---|---|
-| Page heading "Surveys" (`niq-text.surveys-label`) | survey-homepage.component.html L3 | — | No | `survey-home-title` | `SURVEYMOD_SURVEYS_LABEL` \| translate |
-| Browser tab title "Surveys" | not in repo | missing | — | n/a | Set by host app; no route `title` in `survey-mod.routes.ts` / `app.routes.ts` |
-| Page root container (`niq-report-card.survey-homepage`) | html L1 | — | No | `survey-home-page` | — |
-
-### 3.2 Welcome card
-
-Condition: `@if (!isNewUser())` → existing-user block; `@else` → new-user block. `isNewUser()` = API loaded OK **and** 0 assets **and** `totalAssets === 0`.
-
-| Element | File | Existing id | Dynamic? | Proposed id | Source of text/data |
-|---|---|---|---|---|---|
-| Welcome card container (`niq-report-card.main-card.welcome-card`) | html L8 | — | No | `survey-home-welcome-card` | — |
-| Heading "Welcome back, let's catch up" (`niq-text.welcome-title`) | html L13 | — | Conditional (`!isNewUser()`) | `survey-home-welcome-back-title` | `SURVEYMOD_WELCOME_BACK` |
-| Heading "Welcome, let's get started" (`niq-text.welcome-title`) | html L49 | — | Conditional (`isNewUser()`) | `survey-home-welcome-start-title` | `SURVEYMOD_WELCOME_START` |
-| Empty-state placeholder text (`niq-text.survey-placeholder`) | html L52 | — | Conditional (new user) | `survey-home-empty-placeholder` | `SURVEYMOD_SURVEY_PLACEHOLDER` |
-| Empty-state subtitle (`niq-text.welcome-subtitle`) | html L53 | — | Conditional (new user) | `survey-home-empty-subtitle` | `SURVEYMOD_TRACK_RESULTS` |
-| Loading shimmer (`div.survey-mod-shimmer-overlay`) | html L19 | — | Conditional (`isLoadingSurveys()`) | `survey-home-surveys-loading` | — |
-| Surveys list wrapper (`div.surveys-list`) | html L17 | — | No | `survey-home-surveys-list` | — |
-
-### 3.3 Survey status cards
-
-- **Max shown:** 4 (`SURVEY_HOME_FETCH_LIMIT = 4`, `startRow 0 / endRow 4` → `pageCount 4, pageNumber 1`).
-- **Sorting:** server-side, `primarySort: 'DATE'`, `sortOrder: 'DESC'` (most recently modified first). No client-side re-sort (`PRIORITY_ORDER` constant exists in `survey-home.ts` but is **unused** by the component).
-- **Click:** `(click)="navigateToSurvey(survey)"` on the whole card → if `survey.launchURL` is set, `SurveyGridHandlerService.getSafeLaunchUrl(launchURL, originalStatus)` sanitises it (FAILED status rewrites `/results` → `/build-survey`), then resets `SurveyCommonService` + `SurveyService` state and `router.navigateByUrl(...)` (same tab; base-URI prefix stripped). No-op when `launchURL` is missing/unsafe.
-- Card gets `[ngClass]="survey.status"` on `.survey-header` → CSS class is one of `closed` / `in-progress` / `draft` (usable as a fallback locator).
-
-**Status values** (`mapStatus` + `SURVEY_STATUS_DISPLAY`):
-
-| API `asset.status` | internal `survey.status` (CSS class) | Status label key (`statusText`) | Icon | Tag variant | Date prefix key (`dateLabel`) | Date timestamp used |
-|---|---|---|---|---|---|---|
-| `DRAFT` (also default when status missing) | `draft` | `SURVEYMOD_STATUS_DRAFT` ("Draft") | `edit` | `info` | see draft rules below | see below |
-| `PUBLISHED` | `in-progress` | `SURVEYMOD_STATUS_IN_PROGRESS` ("In progress") | `refresh` | `warning` | `SURVEYMOD_STATUS_PUBLISHED` ("Published") | `publishedTimestamp` ?? `lastModifiedTimestamp` ?? `initialCreationTimestamp` |
-| `CLOSED` (API doesn't return it yet per code comment) | `closed` | `SURVEYMOD_STATUS_CLOSED` ("Closed") | `success` | `success` | `SURVEYMOD_STATUS_CLOSED` ("Closed") | `lastModifiedTimestamp` ?? `initialCreationTimestamp` |
-| `LIVE`, `FAILED`, anything else not in `SURVEY_STATUS_DISPLAY` | `draft` (fallback branch) | `SURVEYMOD_STATUS_DRAFT` | `edit` | `info` | draft rules | draft rules |
-
-Draft date-prefix rules (`getDraftDateInfo`):
-1. `|initialCreationTimestamp − lastModifiedTimestamp| < 1000 ms` → key `SURVEYMOD_STATUS_CREATED` ("Created") + `initialCreationTimestamp`.
-2. else if `lastModifiedTimestamp` set and ≠ `initialCreationTimestamp` → **plain text** `'Modified'` (`dateLabelText`, **not translated**, no key yet) + `lastModifiedTimestamp`.
-3. else → `SURVEYMOD_STATUS_CREATED` + effective timestamp.
-
-Date format (`formatDate`): `MM/DD` zero-padded, local browser time (`new Date(ts).getMonth()+1 / getDate()`); `'--/--'` when timestamp is falsy. Rendered string = `<prefix> <MM/DD>` (e.g. `Closed 11/28`, `Published 11/26`, `Created 12/01`, `Modified 12/03`).
-
-| Element | File | Existing id | Dynamic? | Proposed id | Source of text/data |
-|---|---|---|---|---|---|
-| Survey card (`niq-report-card.survey-item`) | html L22 | — | Yes (`@for survey of surveys(); track survey.id`) | `survey-home-survey-card-{{survey.id}}` (assetId) — or `-{{$index}}` | API `data.assets[]` |
-| Status header wrapper (`div.survey-header`, class = status) | html L24 | — | Yes | `survey-home-survey-status-{{survey.id}}` (or read class `closed`/`in-progress`/`draft`) | `survey.status` |
-| Status icon (`niq-icon`) | html L26 | — | Yes | `survey-home-survey-status-icon-{{survey.id}}` | `survey.icon` (`edit` / `refresh` / `success`) |
-| Status label text (`niq-text` inside `.survey-status`) | html L27 | — | Yes | `survey-home-survey-status-label-{{survey.id}}` | `survey.statusText` \| translate (`SURVEYMOD_STATUS_DRAFT` / `_IN_PROGRESS` / `_CLOSED`) |
-| Date text (`niq-text.survey-meta`) | html L29 | — | Yes | `survey-home-survey-date-{{survey.id}}` | `(dateLabelText \|\| (dateLabel \| translate)) + ' ' + date` |
-| Survey name (`niq-text.survey-name`) | html L31 | — | Yes | `survey-home-survey-name-{{survey.id}}` | `asset.title` |
-| Progress row (`div.survey-progress-row`) | html L33 | — | Yes + conditional (`!isDraftSurvey(survey)`) | `survey-home-survey-progress-{{survey.id}}` | — |
-| Progress bar track (`div.survey-progress-bar`) / fill (`div.survey-progress-fill`, `style.width.%`) | html L34–35 | — | Yes | `survey-home-survey-progress-bar-{{survey.id}}` / `-fill-` | `calculateProgressPercent(responseCount)` = collected/target×100 from the `N/M` string |
-| Responses text e.g. "400/800 responses" (`niq-text.survey-responses`) | html L37 | — | Yes | `survey-home-survey-responses-{{survey.id}}` | **Hard-coded** `SURVEY_PREVIEW_RESPONSE_COUNTS[index]` (index = position in list) — not from API |
-
-### 3.4 "View all surveys" link
-
-| Element | File | Existing id | Dynamic? | Proposed id | Source of text/data |
-|---|---|---|---|---|---|
-| `niq-link.view-all-link` | html L14 | — (existing e2e locator: `.view-all-link:has-text("View all surveys") >> nth=0` in `e2e/locators/survey/my-assets.locator.json` → `viewAllSurveysLink`) | Conditional (only in existing-user block) | `survey-home-view-all-surveys` | `SURVEYMOD_VIEW_ALL_SURVEYS`; click → `router.navigate(['/my-assets/survey'])` (dev app redirects `/my-assets/survey` → `/my-assets/survey/my-assets` tab) |
-
-### 3.5 Survey Credits card (all values hard-coded, no API)
-
-| Element | File | Existing id | Dynamic? | Proposed id | Source of text/data |
-|---|---|---|---|---|---|
-| Container (`niq-report-card.main-card.survey-credits-card`) | html L60 | — | No | `survey-home-credits-card` | — |
-| Header icon (`niq-icon iconName="dashboard"`, `aria-hidden`) | html L63 | — | No | n/a | — |
-| Title "Survey credits" (`p.credits-title`) | html L64 | — | No | `survey-home-credits-title` | `SURVEYMOD_SURVEY_CREDITS` |
-| "120 remaining" (`span.credits-remaining`) | html L68 | — | Interpolated | `survey-home-credits-remaining` | `{{ surveyCredits().remaining }} remaining` — number from `SURVEY_CREDITS` (120) / `SURVEY_CREDITS_NO_USAGE` (600); suffix " remaining" is **hard-coded English** |
-| "480/600 used" (`span.credits-value`) | html L69 | — | Interpolated | `survey-home-credits-used` | `{{used}}/{{total}} used` — 480/600 or 0/600; " used" hard-coded English |
-| Progress bar (`div.credits-bar[role=progressbar][aria-label="Survey credits used"]`, `aria-valuenow/min/max`) + fill (`span.credits-bar-fill`, `style.width.%`) | html L71–75 | — (has `role="progressbar"` + `aria-label`) | Bound attrs | `survey-home-credits-bar` / `survey-home-credits-bar-fill` | `used/total*100` |
-| "Resets Jan 1" (`p.credits-reset`) | html L77 | — | Interpolated | `survey-home-credits-reset` | `surveyCredits().resetText` — hard-coded `'Resets Jan 1'` |
-| "Upgrade plan" button (`niq-button.upgrade-btn`, variant secondary) | html L78 | — | No | `survey-home-upgrade-plan` | `SURVEYMOD_UPGRADE_PLAN`; **no click handler** → does nothing |
-
-### 3.6 "Start a Quick Survey"
-
-How the id is generated: `[attr.data-testid]="'quick-survey-' + card.id"` inside `@for (card of quickSurveyCards; track card.id)` where `QUICK_SURVEY_CARDS[].id` is `'quick-1' | 'quick-2' | 'quick-3'` → attributes `data-testid="quick-survey-quick-1|2|3"` (**note: `data-testid`, not `data-test-id`**). Already used by `e2e/locators/survey/start-with-prompt.locator.json` (`quick-1`) and `start-from-scratch.locator.json` (`quick-2`).
-
-Click handler: `card.id === 'quick-1' ? navigateToAiflow() : (card.id === 'quick-2' ? navigateToSelectPanelist() : null)` — both reset survey state first. `cursor-pointer` class only on quick-1/quick-2.
-
-| Element | File | Existing id | Dynamic? | Proposed id | Source of text/data |
-|---|---|---|---|---|---|
-| Section container (`div.quick-survey-section`) | html L85 | — | No | `survey-home-quick-survey-section` | — |
-| Section title "Start a Quick Survey" (`p.card-title`) | html L86 | — | No | `survey-home-quick-survey-title` | `SURVEYMOD_START_QUICK_SURVEY` |
-| Card: Build with Optiq (`niq-tiles.option-card`) | html L91 | `data-testid="quick-survey-quick-1"` | Yes (`@for`, id from constant) | keep; optionally add `data-test-id="quick-survey-quick-1"` for convention | — ; click → `/survey/aiflow/select-panelist` |
-| Card: Start from scratch | html L91 | `data-testid="quick-survey-quick-2"` | Yes | keep | — ; click → `/survey/select-panelist` |
-| Card: Import a survey | html L91 | `data-testid="quick-survey-quick-3"` | Yes | keep | — ; click → **no-op** (`null`), no pointer cursor |
-| Optiq icon (`img[src="assets/images/optiq.svg"][alt="Optiq"]`) | html L94 | — | Conditional quick-1 | `quick-survey-quick-1-icon` | static asset |
-| Scratch icon (`niq-icon iconName="add-large"`) / Import icon (`niq-icon iconName="interface-import"`) | html L96 / L98 | — | Conditional | `quick-survey-{{card.id}}-icon` | — |
-| Card title (`niq-text.card-label`) | html L100 | — | Yes | `quick-survey-{{card.id}}-label` | `card.label` \| translate: `SURVEYMOD_OPTIQ_LABEL` / `SURVEYMOD_START_SCRATCH_LABEL` / `SURVEYMOD_IMPORT_LABEL` |
-| Card description (`niq-text.card-description`) | html L103 | — | Yes | `quick-survey-{{card.id}}-description` | `card.description` \| translate: `SURVEYMOD_OPTIQ_DESC` / `SURVEYMOD_START_SCRATCH_DESC` / `SURVEYMOD_IMPORT_DESC` |
-| Card meta (`niq-text.card-metadata`) | html L105 | — | Yes + conditional (`card.metadata`) | `quick-survey-{{card.id}}-meta` | `card.metadata` \| translate: quick-1 `SURVEYMOD_OPTIQ_META` ("Fully editable before you publish"), quick-2 `SURVEYMOD_START_SCRATCH_BLANK` ("Blank survey"), quick-3 **literal** `'docs, .xlsx, .csv'` (passed through `translate` pipe but is not a key → renders as-is) |
-
-### 3.7 "Help & learning" (4 cards)
-
-All text/links/images are **hard-coded in `HELP_ITEMS`** (`survey-home.ts`), English only, no translation keys, no config/API. Click on the whole card → `openHelpItemOrFeature(item)` → `window.open(item.url, '_blank', 'noopener')` (**new tab**, external nielseniq.com URLs).
-
-| Element | File | Existing id | Dynamic? | Proposed id | Source of text/data |
-|---|---|---|---|---|---|
-| Section container (`div.help-survey-section`) | html L149 | — | No | `survey-home-help-section` | — |
-| Section title "Help & learning" (`p.card-title`) | html L150 | — | No | `survey-home-help-title` | `SURVEYMOD_HELP_LEARNING` |
-| Help card (`niq-report-card.help-item`) | html L153 | — | Yes (`@for item of helpItems; track item.id`) | `survey-home-help-{{item.id}}` → `help-1..help-4` | `HELP_ITEMS` |
-| Image (`img.help-image`, `[src]=item.image`, `[alt]=item.title`) | html L156 | — | Yes | `survey-home-help-{{item.id}}-image` | help-1 `assets/images/GettyImages-2249995450.jpg`, help-2 `…1500651098.jpg`, help-3 `…1322511398.jpg`, help-4 `…2125180482.jpg` |
-| Title (`niq-text.help-title`) | html L158 | — | Yes | `survey-home-help-{{item.id}}-title` | help-1 "Get started with survey", help-2 "Become a survey expert", help-3 "Using Optiq with survey", help-4 "What's new in surveys" |
-| Subtitle (`niq-text.help-meta`) | html L159 | — | Yes | `survey-home-help-{{item.id}}-meta` | help-1 "Central - Home", help-2 "Enhance Product Strategy with Development Solutions", help-3 "Industry Trends - NIQ", help-4 "AI for Business: Enterprise AI Insights & Use Cases \| NIQ" |
-
-URLs (`item.url`): help-1 `https://nielseniq.com/`; help-2 `https://nielseniq.com/global/en/solutions/innovation/?_gl=…`; help-3 `https://nielseniq.com/global/en/insights/industry-trends/?_gl=…`; help-4 `https://nielseniq.com/global/en/hubs/artificial-intelligence/?_gl=…` (full strings in `survey-home.ts`).
-
-### 3.8 "More from Survey" (2 cards)
-
-All text/links **hard-coded in `FEATURE_CARDS`**, English only. Click on card → same `openHelpItemOrFeature(feature)` → `window.open(url, '_blank', 'noopener')` (**new tab**). Both cards currently point to the same UAT user-guide URL `https://uat.service.nielseniq.io/home/userguides/solution/5uYUwSfuaNKgXXFJmnXQl?solutionName=Discover`.
-
-| Element | File | Existing id | Dynamic? | Proposed id | Source of text/data |
-|---|---|---|---|---|---|
-| Section container (`div.more-survey-section`) | html L169 | — | No | `survey-home-more-section` | — |
-| Section title "More from Survey" (`p.card-title`) | html L170 | — | No | `survey-home-more-title` | `SURVEYMOD_MORE_FROM_SURVEY` |
-| Feature card (`niq-report-card.survey-feature-card`) | html L173 | — | Yes (`@for feature of features; track feature.id`) | `survey-home-feature-{{feature.id}}` → `feature-1` / `feature-2` | `FEATURE_CARDS` |
-| Icon (`niq-icon.feature-icon`) | html L176 / L178 | — | Conditional on id | `survey-home-feature-{{feature.id}}-icon` | feature-1 `template`, feature-2 `clipboard` |
-| Title (`niq-text.feature-title`) | html L181 | — | Yes | `survey-home-feature-{{feature.id}}-title` | feature-1 "Survey report templates", feature-2 "GfK survey" |
-| Description (`niq-text.feature-description`) | html L182 | — | Yes | `survey-home-feature-{{feature.id}}-description` | feature-1 "Open your survey results in a prebuilt report to integrate with your NIQ data", feature-2 "Create surveys using the GfK panel to gather feedback from targeted audiences" |
-
-## 4. SURVEYMOD_* keys used on this page (all resolved by `@nielseniq/crf-translate`, values not in repo)
-
-| Key | Where | Expected English (from task / e2e) |
-|---|---|---|
-| `SURVEYMOD_SURVEYS_LABEL` | page heading | "Surveys" |
-| `SURVEYMOD_WELCOME_BACK` | existing-user heading | "Welcome back, let's catch up" |
-| `SURVEYMOD_WELCOME_START` | new-user heading | "Welcome, let's get started" |
-| `SURVEYMOD_SURVEY_PLACEHOLDER` | new-user placeholder | missing |
-| `SURVEYMOD_TRACK_RESULTS` | new-user subtitle | missing |
-| `SURVEYMOD_VIEW_ALL_SURVEYS` | link | "View all surveys" |
-| `SURVEYMOD_STATUS_DRAFT` / `SURVEYMOD_STATUS_IN_PROGRESS` / `SURVEYMOD_STATUS_CLOSED` | status label | "Draft" / "In progress" / "Closed" |
-| `SURVEYMOD_STATUS_CREATED` / `SURVEYMOD_STATUS_PUBLISHED` / `SURVEYMOD_STATUS_CLOSED` | date prefix | "Created" / "Published" / "Closed" (plus un-keyed literal `'Modified'`) |
-| `SURVEYMOD_SURVEY_CREDITS` | credits title | "Survey credits" |
-| `SURVEYMOD_UPGRADE_PLAN` | button | "Upgrade plan" |
-| `SURVEYMOD_START_QUICK_SURVEY` | section title | "Start a Quick Survey" |
-| `SURVEYMOD_OPTIQ_LABEL` / `SURVEYMOD_OPTIQ_DESC` / `SURVEYMOD_OPTIQ_META` | quick-1 | "Build with Optiq" / … / "Fully editable before you publish" |
-| `SURVEYMOD_START_SCRATCH_LABEL` / `SURVEYMOD_START_SCRATCH_DESC` / `SURVEYMOD_START_SCRATCH_BLANK` | quick-2 | "Start from scratch" / … / "Blank survey" |
-| `SURVEYMOD_IMPORT_LABEL` / `SURVEYMOD_IMPORT_DESC` | quick-3 | "Import a survey" / … (meta is literal `docs, .xlsx, .csv`) |
-| `SURVEYMOD_HELP_LEARNING` | section title | "Help & learning" |
-| `SURVEYMOD_MORE_FROM_SURVEY` | section title | "More from Survey" |
-
-Not translated (hard-coded English in template/constants): `" remaining"`, `" used"`, `"Resets Jan 1"`, `"Modified"`, `"N/M responses"`, `aria-label="Survey credits used"`, all Help & learning and More from Survey titles/subtitles/descriptions, `alt="Optiq"`.
-
-## 5. Automation watch-outs
-
-- Only 3 test ids exist on the whole page; everything else must be located via CSS class until ids are added. Classes are stable and unique within the page (`.surveys-label`, `.welcome-title`, `.view-all-link`, `.survey-item`, `.survey-status`, `.survey-meta`, `.survey-name`, `.survey-progress-fill`, `.survey-responses`, `.survey-credits-card`, `.credits-remaining`, `.credits-value`, `.credits-bar`, `.credits-reset`, `.upgrade-btn`, `.option-card`, `.card-label`, `.card-description`, `.card-metadata`, `.help-item`, `.help-title`, `.help-meta`, `.survey-feature-card`, `.feature-title`, `.feature-description`).
-- `niq-*` elements are Athena web components (`CUSTOM_ELEMENTS_SCHEMA`); text is projected, so `:has-text()` works but inner structure is library-owned.
-- Credits numbers and responses counts are static mock data — assertions can be exact (`120 remaining`, `480/600 used`, `Resets Jan 1`) but they will change when real APIs land.
-- Survey cards depend on the logged-in user's assets (max 4, newest first). `Closed` status is currently never returned by the API, so only `Draft` / `In progress` cards can be expected live.
-- Existing-user vs new-user layout flips only on a successful empty response; a failed API call shows the "Welcome back" layout with an empty list.
-- Help / More cards open external URLs in a new tab (`window.open` with `noopener`) — use `context.waitForEvent('page')`.
-
-## Implementation log
-
-Rules applied: all changes inside `e2e/` only; locator rule = data-testid where it exists, otherwise exact text / role / img alt; **no CSS class selectors**; timeouts reused from `constants/timeout-constants.ts` (no new constants); existing specs / other screens' locators & page objects untouched (only `test-data/localization-data.json` gained new optional en-US keys).
-
-### a) Files created / changed
-
-| File | Change | Purpose |
-|---|---|---|
-| `e2e/locators/survey/survey-home.locator.json` | created | Component `surveyHomePage` locators (21 entries); top `comment` key: "No data-test-id exists yet except quick-survey-quick-N; text/role/alt fallbacks. Swap to data-test-id when added." |
-| `e2e/page-objects/survey/survey-home.page.ts` | created | `SurveyHomePage extends CommonPage` — `waitForSurveysLoaded()`, `isNewUserLayout()`, `isPageHeadingVisible()`, `isWelcomeBackTitleVisible()`, `isViewAllSurveysVisible()`, `clickViewAllSurveys()`, `getSurveyCardCount()`, `getSurveyCards()`, `getCredits()`, `isSectionTitleVisible()`, `isQuickTileVisible()`, `getQuickTileText()`, `clickQuickTile()`, `getHelpCard()`, `getFeatureCard()`, plus regex/label helpers (`getStatusLabels/Regex`, `getDateRegex`, `getResponsesRegex`, `getLocalizedText`) |
-| `e2e/test-data/survey-home-data.json` | created | Hard-coded (untranslated) English strings: credits, quick-tile descriptions/meta, 4 help cards, 2 feature cards, `maxSurveyCards`, `dateModifiedPrefix`, `responsesSuffix` |
-| `e2e/test-data/localization-data.json` | changed (en-US entry only) | New optional keys for translated labels (list in section e); other locales fall back to en-US via `?? DEFAULT_LOCALE` |
-| `e2e/tests/survey/survey-home.spec.ts` | created | `test.describe.serial('Survey Home', { tag: '@SurveyHome' })`, one browser, Setup + TC_HOME_01a…05 |
-| `e2e/investigation/SURVEY_HOME_INVESTIGATION.md` | changed | this log |
-
-Reused without changes: `StartFromScratchPage.isProductOfferingModalVisible()` / `cancelProductOfferingModal()` (Product Offering modal), `MyAssetsPage.openMyAssetsPage()` (FMS toggle + "View all surveys" click + grid wait), `BasePageFactory`, `closeBrowserAndAttachVideo`, `assertTrue`, `ResourceManager.getMultiDynamicResource` (used for every entry because several selectors repeat `${text}`; `getDynamicResource` only replaces the first occurrence).
-
-### b) Locator table (Element → strategy → key in `survey-home.locator.json`)
-
-Placeholders are filled at runtime from `localization-data.json` (translated) or `survey-home-data.json` (hard-coded). `niq-report-card:not(:has(niq-report-card))` = "innermost card" guard, because the page root and the welcome card are also `niq-report-card`s and would otherwise satisfy `:has()`. `niq-text:is(:text-is(X), :has(:text-is(X)))` is used instead of `niq-text:text-is(X)` because Playwright's `:text-is()` matches an element's *own* text nodes, and `niq-text` may wrap its projected text in an inner element.
-
-| Element | Strategy | Selector (resolved placeholders) | Key |
-|---|---|---|---|
-| Page heading "Surveys" | exact text on `niq-text` (first match) | `niq-text:is(:text-is("Surveys"), :has(:text-is("Surveys"))) >> nth=0` | `pageHeading` |
-| "Welcome back, let's catch up" | exact text on `niq-text` | same pattern, text = `welcomeBackTitle` | `welcomeBackTitle` |
-| "Welcome, let's get started" (empty state) | exact text on `niq-text` | same pattern, text = `welcomeStartTitle` | `welcomeStartTitle` |
-| "View all surveys" link | has-text on `niq-link` | `niq-link:has-text("View all surveys") >> nth=0` | `viewAllSurveysLink` |
-| Survey status cards (all) | innermost `niq-report-card` containing an exact status label | `niq-report-card:not(:has(niq-report-card)):has(:text-is("Draft"), :text-is("In progress"), :text-is("Closed"))` | `surveyCards` |
-| Survey card N | same + `nth` | `… >> nth=${index}` | `surveyCardByIndex` |
-| Survey card N texts (status / date / name / responses) | all `niq-text` inside card N, classified **in code** by regex (`^(Draft\|In progress\|Closed)$`, `^(Created\|Modified\|Published\|Closed) \d{2}/\d{2}$`, `^\d+/\d+ responses$`, remainder = name) | `… >> nth=${index} >> niq-text` | `surveyCardTexts` |
-| Survey credits card | innermost `niq-report-card` has-text (case-insensitive) | `niq-report-card:not(:has(niq-report-card)):has-text("Survey credits") >> nth=0` | `creditsCard` |
-| "120 remaining" | text regex inside credits card | `… >> :text-matches("[0-9]+ remaining")` | `creditsRemaining` |
-| "480/600 used" | text regex inside credits card | `… >> :text-matches("[0-9]+/[0-9]+ used")` | `creditsUsed` |
-| "Resets Jan 1" | text regex inside credits card | `… >> :text-matches("Resets .+")` | `creditsReset` |
-| Credits progress bar | role + aria-label | `role=progressbar[name="Survey credits used"]` | `creditsProgressBar` |
-| "Upgrade plan" button | has-text on `niq-button` | `niq-button:has-text("Upgrade plan") >> nth=0` | `upgradePlanButton` |
-| Section titles ("Start a Quick Survey", "Help & learning", "More from Survey") | exact text | `text="…" >> nth=0` | `sectionTitle` |
-| Quick tiles 1/2/3 | **data-testid** | `[data-testid='quick-survey-quick-${text}']` (`text` = 1 / 2 / 3) | `quickTile` |
-| Help card (by title) | innermost `niq-report-card` containing `img[alt=title]` | `niq-report-card:not(:has(niq-report-card)):has(img[alt="Get started with survey"]) >> nth=0` | `helpCardByImageAlt` |
-| Help card image | img alt inside the card | `… >> img[alt="…"]` | `helpCardImage` |
-| Help card title | exact text on `niq-text` inside the card | `… >> niq-text:is(:text-is("…"), :has(:text-is("…")))` | `helpCardTitle` |
-| Help card subtitle | **not a separate locator** — asserted via `contains` on the card's full text | — | (uses `helpCardByImageAlt`) |
-| More-from-Survey card (by title) | innermost `niq-report-card` containing exact title text | `niq-report-card:not(:has(niq-report-card)):has(:text-is("Survey report templates")) >> nth=0` | `featureCardByTitle` |
-| More card title | exact text on `niq-text` inside the card | `… >> niq-text:is(:text-is("…"), :has(:text-is("…")))` | `featureCardTitle` |
-| More card description | **not a separate locator** — asserted via `contains` on the card's full text | — | (uses `featureCardByTitle`) |
-| Loading shimmer | no locator — `waitForSurveysLoaded()` waits for `surveyCardByIndex(0)` **or** `welcomeStartTitle` (Playwright `locator.or()`, `ELEMENT_WAIT_TIMEOUT`) | — | — |
-| Product Offering modal / Cancel | reused from `select-panelist.locator.json` via `StartFromScratchPage` | `productOfferingModal`, `cancelDatasetButton` | (other component) |
-
-### c) Elements with NO data-test-id (candidates to request from dev) and why the fallback was used
-
-| Element (template location in `survey-homepage.component.html`) | Suggested id | Fallback used & risk |
-|---|---|---|
-| Page heading `niq-text.surveys-label` | `survey-home-title` | exact text — would also match any other `niq-text` whose text is exactly "Surveys" earlier in the DOM (none in the lib; host header unknown) |
-| Welcome titles `niq-text.welcome-title` (both branches) | `survey-home-welcome-back-title` / `survey-home-welcome-start-title` | exact text — safe, strings are unique |
-| `niq-link.view-all-link` | `survey-home-view-all-surveys` | has-text — safe |
-| Survey card `niq-report-card.survey-item` | `survey-home-survey-card-{{survey.id}}` | innermost card containing a status label — a survey **named** exactly "Draft"/"In progress"/"Closed" would be mis-classified (name becomes the next remaining text) |
-| Card status / date / name / responses `niq-text`s | `survey-home-survey-status-…`, `-date-…`, `-name-…`, `-responses-…` | regex classification over all `niq-text`s in the card; a survey name that itself matches the date or responses regex would be mis-classified |
-| Loading shimmer `div.survey-mod-shimmer-overlay` | `survey-home-surveys-loading` | no locator possible without class → wait for card-or-empty-state instead |
-| Credits card `niq-report-card.survey-credits-card` | `survey-home-credits-card` | has-text "Survey credits" — a survey whose name contains "survey credits" would come **earlier** in DOM and win `nth=0` |
-| `span.credits-remaining`, `span.credits-value`, `p.credits-reset` | `survey-home-credits-remaining` / `-used` / `-reset` | regex text — depends on the exact hard-coded English formats |
-| `div.credits-bar` | `survey-home-credits-bar` | already has `role="progressbar"` + `aria-label` → robust, kept as role locator |
-| `niq-button.upgrade-btn` | `survey-home-upgrade-plan` | has-text — safe |
-| Section titles `p.card-title` | `survey-home-quick-survey-title` / `-help-title` / `-more-title` | exact text — safe |
-| Quick tiles | **have** `data-testid="quick-survey-quick-N"` — but it is `data-testid`, not the repo's `data-test-id`; inner label/description/meta `niq-text`s have none → asserted via tile text `contains` | `quick-survey-quick-N-label` / `-description` / `-meta` |
-| Help cards `niq-report-card.help-item` + title/meta `niq-text`s | `survey-home-help-{{item.id}}`, `-title`, `-meta` | located through `img[alt=title]` (alt is bound to `item.title`); subtitle asserted by `contains` on card text |
-| More cards `niq-report-card.survey-feature-card` + title/description | `survey-home-feature-{{feature.id}}`, `-title`, `-description` | located by exact title text; description asserted by `contains` on card text |
-
-### d) Test list (`e2e/tests/survey/survey-home.spec.ts`, tag `@SurveyHome`, serial, one browser)
-
-| Test title | TC id | Asserts |
-|---|---|---|
-| Setup: Should land on the survey home page with at least one survey | Setup | `navigateToSurvey()` → `waitForSurveysLoaded()`; fails with "the test user needs at least 1 survey…" if the new-user layout ("Welcome, let's get started") is shown |
-| TC_HOME_01a: Welcome section shows the heading and 1-4 valid survey status cards | TC_HOME_01a | heading "Surveys" visible; "Welcome back, let's catch up" visible; 1 ≤ cards ≤ 4; per card: status ∈ {Draft, In progress, Closed}, date matches `^(Created\|Modified\|Published\|Closed) \d{2}/\d{2}$`, name non-empty, non-draft ⇒ responses matches `^\d+/\d+ responses$`, draft ⇒ no responses text. Names are not asserted; a Closed card is not required |
-| TC_HOME_01b: Survey credits card shows remaining, used, reset date, progress bar and Upgrade plan | TC_HOME_01b | `120 remaining`, `480/600 used`, `Resets Jan 1` (from `survey-home-data.json`), progress bar visible, "Upgrade plan" visible **and** enabled (not clicked) |
-| TC_HOME_01c: "View all surveys" link is visible | TC_HOME_01c | link visible |
-| TC_HOME_02a: Start a Quick Survey shows 3 tiles with title, description and meta | TC_HOME_02a | section title visible; tiles quick-1/2/3 visible; each tile text contains localized label + description + meta |
-| TC_HOME_02b: Build with Optiq and Start from scratch open the Product Offering modal; Import is only visible | TC_HOME_02b | click quick-1 → modal visible → Cancel → modal gone; `navigateToSurvey` → click quick-2 → modal visible (then cancelled and home reloaded so later tests start on the home page); quick-3 visible only |
-| TC_HOME_03: Help & learning shows the title and 4 cards with image, title and subtitle | TC_HOME_03 | section title visible; for each of the 4 cards: image (alt = title) visible, title visible, card text contains subtitle |
-| TC_HOME_04: More from Survey shows the title and 2 cards with title and description | TC_HOME_04 | section title visible; for each of the 2 cards: title visible, card text contains description |
-| TC_HOME_05: "View all surveys" navigates to My assets | TC_HOME_05 (last) | `MyAssetsPage.openMyAssetsPage()` (FMS toggle → `/survey` → click "View all surveys" → grid visible), then URL contains `my-assets/survey` |
-
-### e) Test data added
-
-`e2e/test-data/survey-home-data.json` (hard-coded English in the app, not translated):
-`maxSurveyCards` (4), `dateModifiedPrefix` ("Modified"), `responsesSuffix` ("responses"), `credits.{remaining, used, reset, progressBarAriaLabel, upgradeButton}`, `quickTiles[3].{index, labelKey, description, meta}`, `helpCards[4].{title, subtitle}`, `featureCards[2].{title, description}`.
-
-`e2e/test-data/localization-data.json` — new optional keys on the **en-US** entry only (translated in the app; other locales fall back to en-US):
-`surveysHeading`, `welcomeBackTitle`, `welcomeStartTitle`, `viewAllSurveysLink`, `surveyCreditsTitle`, `startQuickSurveyTitle`, `helpLearningTitle`, `moreFromSurveyTitle`, `buildWithOptiqLabel`, `startFromScratchLabel`, `importSurveyLabel`, `statusDraft`, `statusInProgress`, `statusClosed`, `dateCreatedPrefix`, `datePublishedPrefix`.
-
-Assumed / unmapped:
-- Quick-tile descriptions ("Describe your goal and Optiq will generate your survey", "Build your survey question by question", "Bring in a survey from another platform") and the Optiq/Scratch meta texts are **translation keys** in the app (`SURVEYMOD_OPTIQ_DESC`, `SURVEYMOD_START_SCRATCH_DESC`, `SURVEYMOD_IMPORT_DESC`, `SURVEYMOD_OPTIQ_META`, `SURVEYMOD_START_SCRATCH_BLANK`); their English values are not in this repo, so the strings supplied in the task were taken as-is and placed in `survey-home-data.json` as requested (they will only match in English).
-- Only `quick-3`'s meta (`docs, .xlsx, .csv`) is a true literal in the app.
-- "Modified" date prefix and "N/M responses" are literals in the app; "Created" / "Published" / "Closed" are translation keys → placed in localization data.
-- The Product Offering modal is identified by the existing `.ds-picker-container.ds-picker-type-selection` locator in `select-panelist.locator.json` (owned by another screen, not changed).
-- Nothing was executed (no tests, no terminal); selectors were validated against the template only.
-
-### Phase 1b refinement — 2026-12-05
-
-Rule applied from this phase on: **locators only in `survey-home.locator.json`, business logic only in `survey-home.page.ts`, only assertions in the spec, shared types in `e2e/interfaces/`.** No existing spec / page object / locator outside the Survey Home files was edited (`select-panelist.locator.json` is only *read* for `productOfferingModal`).
-
-**Files changed**
-
-| File | Change |
-|---|---|
-| `e2e/locators/survey/survey-home.locator.json` | removed top-level `comment` key (now only `name` + `webElements`); `surveyCards` / `surveyCardByIndex` / `surveyCardTexts` now use `:has(:text-matches("${statusPattern}"))` instead of the `${statusSelectorList}` placeholder that received selector fragments |
-| `e2e/test-data/survey-home-data.json` | removed `comment` key; **added** `productOfferingOptions: ["Panel On Demand Homescan", "Panel On Demand Omnishopper"]` |
-| `e2e/interfaces/iSurveyHome.ts` | **new** — `SurveyHomeSectionTitleKey`, `SurveyHomeCard`, `SurveyHomeCredits`, `SurveyHomeHelpCard`, `SurveyHomeFeatureCard` moved here from the page object (same naming style as `iLocalizationData.ts`) |
-| `e2e/page-objects/survey/survey-home.page.ts` | interfaces/type removed and imported from `iSurveyHome.ts`; `getStatusSelectorList()` **removed** (it built `:text-is(...)` selector syntax in code); new private `getStatusPattern()` returns `getStatusRegex().source` (plain regex string, e.g. `^(Draft\|In progress\|Closed)$`, labels regex-escaped) and is passed as the `${statusPattern}` value; registers `select-panelist.locator.json` under component `selectPanelistPage` (same approach as `StartFromScratchPage`) and adds `getProductOfferingModalText()`; adds `waitForUrlContaining(part, timeoutMs = NAVIGATION_TIMEOUT)` (polls `getCurrentUrl()` every `UI_STATE_UPDATE_DELAY`, throws `URL did not contain "X" within Nms, got "Y"`); doc comment now carries the "no data-test-id except quick-survey-quick-N" note |
-| `e2e/tests/survey/survey-home.spec.ts` | `MyAssetsPage` import removed; `SurveyHomeCard` imported from `iSurveyHome.ts`; TC_HOME_02b asserts both Product Offering options; the two JSON-length assertions (`helpCards.length === 4`, `featureCards.length === 2`) removed (loops kept); TC_HOME_05 rewritten (see below) |
-| `e2e/investigation/SURVEY_HOME_INVESTIGATION.md` | this sub-section |
-
-**Locator table rows changed**
-
-| Element | Old | New | Key |
-|---|---|---|---|
-| Survey status cards (all) | `niq-report-card:not(:has(niq-report-card)):has(${statusSelectorList})` with `statusSelectorList` = `:text-is("Draft"), :text-is("In progress"), :text-is("Closed")` built in code | `niq-report-card:not(:has(niq-report-card)):has(:text-matches("${statusPattern}"))` with `statusPattern` = `^(Draft\|In progress\|Closed)$` (data only) | `surveyCards` |
-| Survey card N | same change + `>> nth=${index}` | same | `surveyCardByIndex` |
-| Survey card N texts | same change + `>> nth=${index} >> niq-text` | same | `surveyCardTexts` |
-| Product Offering modal (text read) | — | reused `productOfferingModal` (`.ds-picker-container.ds-picker-type-selection`) from `select-panelist.locator.json`, registered under `selectPanelistPage` inside `SurveyHomePage` | (other component, unchanged) |
-
-Note on `:text-matches` vs the previous `:text-is` list: `:text-matches` tests the regex against the element's raw text and matches the *smallest* element; the `^…$` anchors therefore require the status label's own element to contain no extra whitespace (Angular strips whitespace around `{{ }}` interpolations in the template, so this is expected to hold). If a label is ever regex-escaped (e.g. a locale with `.` or `(`), the backslash passes through the CSS string literal in `:text-matches("…")`, where `\x` is a CSS escape — a `\\` would be needed; current en-US labels contain no such characters.
-
-**Interfaces moved** — `SurveyHomeSectionTitleKey`, `SurveyHomeCard`, `SurveyHomeCredits`, `SurveyHomeHelpCard`, `SurveyHomeFeatureCard`: `survey-home.page.ts` → `e2e/interfaces/iSurveyHome.ts`; imported by the page object (all five) and the spec (`SurveyHomeCard`).
-
-**Test list changes**
-
-| Test | Change |
-|---|---|
-| TC_HOME_02b | after clicking "Build with Optiq" and before Cancel, `getProductOfferingModalText()` must contain each of `productOfferingOptions` ("Panel On Demand Homescan", "Panel On Demand Omnishopper"); failure message names the missing option and the modal text |
-| TC_HOME_03 | removed `helpCards.length === 4` assertion (tested the JSON, not the app); loop over the 4 expected cards kept |
-| TC_HOME_04 | removed `featureCards.length === 2` assertion; loop over the 2 expected cards kept |
-| TC_HOME_05 | no longer uses `MyAssetsPage.openMyAssetsPage()` (and therefore no FMS-toggle handling in this test — the suite assumes the modernised UI is already on, like the other home-page tests); now `navigateToSurvey()` → `waitForSurveysLoaded()` → `clickViewAllSurveys()` → `waitForUrlContaining('my-assets/survey')` → asserts URL contains `my-assets/survey` |
-
-**Data keys added / removed**
-
-- `survey-home-data.json`: **+** `productOfferingOptions` (string[2]); **−** `comment`.
-- `survey-home.locator.json`: **−** `comment`.
-- `localization-data.json`: unchanged in this phase.
-
------------------------------------------
 INCOFORGETECH+yogesh.upadhyay@ENCOPDBANLT0828 UCRT64 ~/projects/disc-fe-omni-survey-mod/e2e (feature/survey-home-automation)
 $ npx playwright test tests/survey/survey-home.spec.ts --project=chromium --workers=1
-◇ injected env (21) from .env // tip: ⌘ custom filepath { path: '/custom/path/.env' }
+◇ injected env (21) from .env // tip: ⌘ suppress logs { quiet: true }
 isLambdaTest = false
-◇ injected env (0) from .env // tip: ⌘ enable debugging { debug: true }
+◇ injected env (0) from .env // tip: ◈ secrets for agents [www.dotenvx.com]
 Starting global setup...
 Old authentication state deleted.
+Logging in to https://si.connect.nielseniq.io/reportexperience-dev/...
+No auth state found - login required
+Starting login process...
+Global setup failed: locator.click: Timeout 15000ms exceeded.
+Call log:
+  - waiting for locator('role=button[name="Verify"]')
+    - locator resolved to <button disabled type="submit" id="btnSignIn" data-id="button" class="is-disabled" aria-disabled="true" data-skform="signonForm" data-skcomponent="skbutton" data-skbuttonvalue="SIGNON" data-skbuttontype="form-submit" data-require-filled="#password">…</button>
+  - attempting click action
+    2 × waiting for element to be visible, enabled and stable
+      - element is not enabled
+    - retrying click action
+    - waiting 20ms
+    2 × waiting for element to be visible, enabled and stable
+      - element is not enabled
+    - retrying click action
+      - waiting 100ms
+    28 × waiting for element to be visible, enabled and stable
+       - element is not enabled
+     - retrying click action
+       - waiting 500ms
+
+    at WebElement.click (C:\Users\yogesh.upadhyay\projects\disc-fe-omni-survey-mod\e2e\node_modules\@gfk\gta\core\web\webElement.ts:71:10)
+    at LoginPage.login (C:\Users\yogesh.upadhyay\projects\disc-fe-omni-survey-mod\e2e\page-objects\common\login.page.ts:68:124)
+    at globalSetup (C:\Users\yogesh.upadhyay\projects\disc-fe-omni-survey-mod\e2e\helpers\global-setup.ts:38:5) {
+  log: [
+    `  - waiting for locator('role=button[name="Verify"]')`,
+    '    - locator resolved to <button disabled type="submit" id="btnSignIn" data-id="button" class="is-disabled" aria-disabled="true" data-skform="signonForm" data-skcomponent="skbutton" data-skbuttonvalue="SIGNON" data-skbuttontype="form-submit" data-require-filled="#password">…</button>',
+    '  - attempting click action',
+    '    2 × waiting for element to be visible, enabled and stable',
+    '      - element is not enabled',
+    '    - retrying click action',
+    '    - waiting 20ms',
+    '    2 × waiting for element to be visible, enabled and stable',
+    '      - element is not enabled',
+    '    - retrying click action',
+    '      - waiting 100ms',
+    '    28 × waiting for element to be visible, enabled and stable',
+    '       - element is not enabled',
+    '     - retrying click action',
+    '       - waiting 500ms'
+  ],
+  name: 'TimeoutError'
+}
+Global setup completed. Auth state saved.
+Error: Global setup failed: locator.click: Timeout 15000ms exceeded.
+Call log:
+  - waiting for locator('role=button[name="Verify"]')
+    - locator resolved to <button disabled type="submit" id="btnSignIn" data-id="button" class="is-disabled" aria-disabled="true" data-skform="signonForm" data-skcomponent="skbutton" data-skbuttonvalue="SIGNON" data-skbuttontype="form-submit" data-require-filled="#password">…</button>
+  - attempting click action
+    2 × waiting for element to be visible, enabled and stable
+      - element is not enabled
+    - retrying click action
+    - waiting 20ms
+    2 × waiting for element to be visible, enabled and stable
+      - element is not enabled
+    - retrying click action
+      - waiting 100ms
+    28 × waiting for element to be visible, enabled and stable
+       - element is not enabled
+     - retrying click action
+       - waiting 500ms
+
+
+   at ..\helpers\global-setup.ts:50
+
+  48 |     console.error('Global setup failed:', error);
+  49 |     if (error instanceof Error) {
+> 50 |       throw new Error(`Global setup failed: ${error.message}`);
+     |             ^
+  51 |     }
+  52 |     throw new Error('Global setup failed with an unknown error');
+  53 |   } finally {
+    at globalSetup (C:\Users\yogesh.upadhyay\projects\disc-fe-omni-survey-mod\e2e\helpers\global-setup.ts:50:13)
+
+
+-----------------------------
+INCOFORGETECH+yogesh.upadhyay@ENCOPDBANLT0828 UCRT64 ~/projects/disc-fe-omni-survey-mod/e2e (feature/survey-home-automation)
+$ npx playwright test tests/survey/start-with-prompt.spec.ts --project=chromium --workers=1
+◇ injected env (21) from .env // tip: ◈ encrypted .env [www.dotenvx.com]
+isLambdaTest = false
+◇ injected env (0) from .env // tip: ⌘ multiple files { path: ['.env.local', '.env'] }
+Starting global setup...
 Logging in to https://si.connect.nielseniq.io/reportexperience-dev/...
 No auth state found - login required
 Starting login process...
