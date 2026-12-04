@@ -1,20 +1,548 @@
-Done. Findings are written to SURVEY_HOME_INVESTIGATION.md (git-ignored via e2e/.gitignore). No source files were touched.
+{
+  "name": "Survey Home Page",
+  "comment": "No data-test-id exists yet except quick-survey-quick-N; text/role/alt fallbacks. Swap to data-test-id when added.",
+  "webElements": [
+    { "elementName": "pageHeading", "selectorType": "playwrights", "selectorValue": "niq-text:is(:text-is(\"${text}\"), :has(:text-is(\"${text}\"))) >> nth=0" },
+    { "elementName": "welcomeBackTitle", "selectorType": "playwrights", "selectorValue": "niq-text:is(:text-is(\"${text}\"), :has(:text-is(\"${text}\"))) >> nth=0" },
+    { "elementName": "welcomeStartTitle", "selectorType": "playwrights", "selectorValue": "niq-text:is(:text-is(\"${text}\"), :has(:text-is(\"${text}\"))) >> nth=0" },
+    { "elementName": "viewAllSurveysLink", "selectorType": "playwrights", "selectorValue": "niq-link:has-text(\"${text}\") >> nth=0" },
+    { "elementName": "surveyCards", "selectorType": "playwrights", "selectorValue": "niq-report-card:not(:has(niq-report-card)):has(${statusSelectorList})" },
+    { "elementName": "surveyCardByIndex", "selectorType": "playwrights", "selectorValue": "niq-report-card:not(:has(niq-report-card)):has(${statusSelectorList}) >> nth=${index}" },
+    { "elementName": "surveyCardTexts", "selectorType": "playwrights", "selectorValue": "niq-report-card:not(:has(niq-report-card)):has(${statusSelectorList}) >> nth=${index} >> niq-text" },
+    { "elementName": "creditsCard", "selectorType": "playwrights", "selectorValue": "niq-report-card:not(:has(niq-report-card)):has-text(\"${text}\") >> nth=0" },
+    { "elementName": "creditsRemaining", "selectorType": "playwrights", "selectorValue": "niq-report-card:not(:has(niq-report-card)):has-text(\"${text}\") >> nth=0 >> :text-matches(\"[0-9]+ remaining\")" },
+    { "elementName": "creditsUsed", "selectorType": "playwrights", "selectorValue": "niq-report-card:not(:has(niq-report-card)):has-text(\"${text}\") >> nth=0 >> :text-matches(\"[0-9]+/[0-9]+ used\")" },
+    { "elementName": "creditsReset", "selectorType": "playwrights", "selectorValue": "niq-report-card:not(:has(niq-report-card)):has-text(\"${text}\") >> nth=0 >> :text-matches(\"Resets .+\")" },
+    { "elementName": "creditsProgressBar", "selectorType": "playwrights", "selectorValue": "role=progressbar[name=\"${text}\"]" },
+    { "elementName": "upgradePlanButton", "selectorType": "playwrights", "selectorValue": "niq-button:has-text(\"${text}\") >> nth=0" },
+    { "elementName": "sectionTitle", "selectorType": "playwrights", "selectorValue": "text=\"${text}\" >> nth=0" },
+    { "elementName": "quickTile", "selectorType": "css", "selectorValue": "[data-testid='quick-survey-quick-${text}']" },
+    { "elementName": "helpCardByImageAlt", "selectorType": "playwrights", "selectorValue": "niq-report-card:not(:has(niq-report-card)):has(img[alt=\"${text}\"]) >> nth=0" },
+    { "elementName": "helpCardImage", "selectorType": "playwrights", "selectorValue": "niq-report-card:not(:has(niq-report-card)):has(img[alt=\"${text}\"]) >> nth=0 >> img[alt=\"${text}\"]" },
+    { "elementName": "helpCardTitle", "selectorType": "playwrights", "selectorValue": "niq-report-card:not(:has(niq-report-card)):has(img[alt=\"${text}\"]) >> nth=0 >> niq-text:is(:text-is(\"${text}\"), :has(:text-is(\"${text}\")))" },
+    { "elementName": "featureCardByTitle", "selectorType": "playwrights", "selectorValue": "niq-report-card:not(:has(niq-report-card)):has(:text-is(\"${text}\")) >> nth=0" },
+    { "elementName": "featureCardTitle", "selectorType": "playwrights", "selectorValue": "niq-report-card:not(:has(niq-report-card)):has(:text-is(\"${text}\")) >> nth=0 >> niq-text:is(:text-is(\"${text}\"), :has(:text-is(\"${text}\")))" }
+  ]
+}
+--------------------
+{
+  "comment": "Hard-coded (non-translated) English strings rendered by the Survey Home page. Translated labels live in localization-data.json.",
+  "maxSurveyCards": 4,
+  "dateModifiedPrefix": "Modified",
+  "responsesSuffix": "responses",
+  "credits": {
+    "remaining": "120 remaining",
+    "used": "480/600 used",
+    "reset": "Resets Jan 1",
+    "progressBarAriaLabel": "Survey credits used",
+    "upgradeButton": "Upgrade plan"
+  },
+  "quickTiles": [
+    {
+      "index": 1,
+      "labelKey": "buildWithOptiqLabel",
+      "description": "Describe your goal and Optiq will generate your survey",
+      "meta": "Fully editable before you publish"
+    },
+    {
+      "index": 2,
+      "labelKey": "startFromScratchLabel",
+      "description": "Build your survey question by question",
+      "meta": "Blank survey"
+    },
+    {
+      "index": 3,
+      "labelKey": "importSurveyLabel",
+      "description": "Bring in a survey from another platform",
+      "meta": "docs, .xlsx, .csv"
+    }
+  ],
+  "helpCards": [
+    { "title": "Get started with survey", "subtitle": "Central - Home" },
+    { "title": "Become a survey expert", "subtitle": "Enhance Product Strategy with Development Solutions" },
+    { "title": "Using Optiq with survey", "subtitle": "Industry Trends - NIQ" },
+    { "title": "What's new in surveys", "subtitle": "AI for Business: Enterprise AI Insights & Use Cases | NIQ" }
+  ],
+  "featureCards": [
+    {
+      "title": "Survey report templates",
+      "description": "Open your survey results in a prebuilt report to integrate with your NIQ data"
+    },
+    {
+      "title": "GfK survey",
+      "description": "Create surveys using the GfK panel to gather feedback from targeted audiences"
+    }
+  ]
+}
+----------------
+import { BasePage, WebActions } from '@gfk/gta';
+import { CommonPage } from '../common/common-page';
+import surveyHomePageResources from '../../locators/survey/survey-home.locator.json';
+import surveyHomeData from '../../test-data/survey-home-data.json';
+import localizationData from '../../test-data/localization-data.json';
+import { DEFAULT_LOCALE, envConfig } from '../../config/env.config';
+import { SurveyLocalizationData } from '../../interfaces/iLocalizationData';
+import { getTestDataByLocale } from '../../utils/localization-helper';
+import { ELEMENT_WAIT_TIMEOUT, SMALL_TIMEOUT } from '../../constants/timeout-constants';
 
-Headline findings
-Where it lives — /survey → lib route '' in survey-mod.routes.ts → survey-homepage.component.html / .ts, static data in survey-home.ts.
+const SURVEY_HOME_PAGE_COMPONENT_NAME = 'surveyHomePage';
 
-Test ids — only three exist on the whole page: data-testid="quick-survey-quick-1|2|3" (note data-testid, not the repo's data-test-id), generated from 'quick-survey-' + card.id in an @for. Every other element has CSS classes only; the report proposes a survey-home-* id per element.
+export type SurveyHomeSectionTitleKey = 'startQuickSurveyTitle' | 'helpLearningTitle' | 'moreFromSurveyTitle';
 
-Welcome switch — isNewUser() = API succeeded and 0 assets and totalAssets === 0. An API error leaves the "Welcome back" layout with an empty list.
+export interface SurveyHomeCard {
+  status: string;
+  date: string;
+  name: string;
+  responses: string | null;
+}
 
-Survey cards — max 4, server-sorted DATE DESC, from POST assetCatalogDiscovery (surveyTypesOnly: true). Statuses: DRAFT→Draft/SURVEYMOD_STATUS_DRAFT, PUBLISHED→In progress/SURVEYMOD_STATUS_IN_PROGRESS (prefix "Published"), CLOSED→Closed (prefix "Closed", not yet returned by API); LIVE/FAILED/unknown fall back to Draft. Draft prefix is "Created" or an un-translated literal 'Modified'. Date format MM/DD The "400/800 responses" text and progress bar are hard-coded mock data by index, not API. Clicking a card navigates in-tab to the sanitised launchURL.
+export interface SurveyHomeCredits {
+  remaining: string;
+  used: string;
+  reset: string;
+  isProgressBarVisible: boolean;
+  isUpgradePlanVisible: boolean;
+  isUpgradePlanEnabled: boolean;
+}
 
-Credits card — entirely hard-coded (480/600, 120 remaining, Resets Jan 1; new users get 0/600). "Upgrade plan" has no click handler.
+export interface SurveyHomeHelpCard {
+  isImageVisible: boolean;
+  isTitleVisible: boolean;
+  text: string;
+}
 
-Help & learning / More from Survey — hard-coded English constants (HELP_ITEMS, FEATURE_CARDS), no translation keys; click opens the external URL in a new tab via window.open(..., '_blank', 'noopener').
+export interface SurveyHomeFeatureCard {
+  isTitleVisible: boolean;
+  text: string;
+}
 
-Marked missing — browser-tab title (no route title in this repo) and all SURVEYMOD_* English values (translations come from the @nielseniq/crf-translate npm bundle, not workspace files). No feature toggle/role/guard hides any section; only the host-side FMS "Enable Survey Modernization" toggle gates the page as a whole.
+/**
+ * Survey Home page (route /survey). The page has no data-test-id except the three quick-survey tiles,
+ * so every other element is located by exact text, role or img alt (see survey-home.locator.json).
+ * Translated labels come from localization-data.json; hard-coded English strings from survey-home-data.json.
+ */
+export class SurveyHomePage extends CommonPage {
+  protected readonly componentName = SURVEY_HOME_PAGE_COMPONENT_NAME;
 
+  constructor(basePage: BasePage) {
+    super(basePage);
+    this.resourceManager.registerResources(SURVEY_HOME_PAGE_COMPONENT_NAME, surveyHomePageResources);
+  }
+
+  /** Reads a localized string for envConfig.LOCALE, falling back to DEFAULT_LOCALE (same lookup pattern as select-panelist.spec.ts). */
+  getLocalizedText(key: keyof SurveyLocalizationData): string {
+    return (
+      (getTestDataByLocale<SurveyLocalizationData>(envConfig.LOCALE, localizationData)[key] as string | undefined) ??
+      (getTestDataByLocale<SurveyLocalizationData>(DEFAULT_LOCALE, localizationData)[key] as string)
+    );
+  }
+
+  getStatusLabels(): string[] {
+    return [this.getLocalizedText('statusDraft'), this.getLocalizedText('statusInProgress'), this.getLocalizedText('statusClosed')];
+  }
+
+  getDraftStatusLabel(): string {
+    return this.getLocalizedText('statusDraft');
+  }
+
+  /** ^(Draft|In progress|Closed)$ built from the localized labels. */
+  getStatusRegex(): RegExp {
+    return new RegExp(`^(${this.getStatusLabels().map(escapeRegExp).join('|')})$`);
+  }
+
+  /** ^(Created|Modified|Published|Closed) \d{2}/\d{2}$ - "Modified" is not translated by the app, the other prefixes are. */
+  getDateRegex(): RegExp {
+    const prefixes = [
+      this.getLocalizedText('dateCreatedPrefix'),
+      surveyHomeData.dateModifiedPrefix,
+      this.getLocalizedText('datePublishedPrefix'),
+      this.getLocalizedText('statusClosed'),
+    ];
+    return new RegExp(`^(${prefixes.map(escapeRegExp).join('|')}) \\d{2}/\\d{2}$`);
+  }
+
+  /** ^\d+/\d+ responses$ - hard-coded English in the app. */
+  getResponsesRegex(): RegExp {
+    return new RegExp(`^\\d+/\\d+ ${escapeRegExp(surveyHomeData.responsesSuffix)}$`);
+  }
+
+  // Comma-separated :text-is() list injected into the survey-card :has(), so only cards showing a status label match.
+  private getStatusSelectorList(): string {
+    return this.getStatusLabels()
+      .map((label) => `:text-is("${label.replace(/"/g, '\\"')}")`)
+      .join(', ');
+  }
+
+  private resolve(name: string, replacements: Record<string, string | number>) {
+    return this.resourceManager.getMultiDynamicResource(name, replacements, SURVEY_HOME_PAGE_COMPONENT_NAME);
+  }
+
+  private element(name: string, replacements: Record<string, string | number>): ReturnType<WebActions['getWebElement']> {
+    return this.webActionHandler.getWebElement(this.resolve(name, replacements));
+  }
+
+  private getNativePage(): import('playwright').Page {
+    return (BasePage as any).page as import('playwright').Page; // gta exposes no public getter for the raw Page; count()/allInnerTexts()/or() are not on the GTA wrapper
+  }
+
+  private surveyCardReplacements(index = 0): Record<string, string | number> {
+    return { statusSelectorList: this.getStatusSelectorList(), index };
+  }
+
+  /** Resolves once the first survey card (existing user) or the "Welcome, let's get started" title (new user) is visible; the loading shimmer has no test id. */
+  async waitForSurveysLoaded(timeoutMs: number = ELEMENT_WAIT_TIMEOUT): Promise<void> {
+    const welcomeStartText = this.getLocalizedText('welcomeStartTitle');
+    try {
+      const nativePage = this.getNativePage();
+      const firstCard = nativePage.locator(this.resolve('surveyCardByIndex', this.surveyCardReplacements(0)).selectorValue);
+      const welcomeStart = nativePage.locator(this.resolve('welcomeStartTitle', { text: welcomeStartText }).selectorValue);
+      await firstCard.or(welcomeStart).first().waitFor({ state: 'visible', timeout: timeoutMs });
+    } catch (error) {
+      throw new Error(
+        `Survey home did not finish loading: neither the first survey card nor "${welcomeStartText}" became visible within ${timeoutMs}ms (${error instanceof Error ? error.message : error})`
+      );
+    }
+  }
+
+  async isNewUserLayout(): Promise<boolean> {
+    return await this.element('welcomeStartTitle', { text: this.getLocalizedText('welcomeStartTitle') }).isVisible(SMALL_TIMEOUT);
+  }
+
+  async isPageHeadingVisible(): Promise<boolean> {
+    return await this.element('pageHeading', { text: this.getLocalizedText('surveysHeading') }).isVisible(ELEMENT_WAIT_TIMEOUT);
+  }
+
+  async isWelcomeBackTitleVisible(): Promise<boolean> {
+    return await this.element('welcomeBackTitle', { text: this.getLocalizedText('welcomeBackTitle') }).isVisible(ELEMENT_WAIT_TIMEOUT);
+  }
+
+  async isViewAllSurveysVisible(): Promise<boolean> {
+    return await this.element('viewAllSurveysLink', { text: this.getLocalizedText('viewAllSurveysLink') }).isVisible(ELEMENT_WAIT_TIMEOUT);
+  }
+
+  async clickViewAllSurveys(): Promise<void> {
+    try {
+      const link = this.element('viewAllSurveysLink', { text: this.getLocalizedText('viewAllSurveysLink') });
+      await this.waitUntilVisible(link, `"${this.getLocalizedText('viewAllSurveysLink')}" link`);
+      await link.click();
+    } catch (error) {
+      throw new Error(`Failed to click "View all surveys": ${error instanceof Error ? error.message : error}`);
+    }
+  }
+
+  async getSurveyCardCount(): Promise<number> {
+    const selector = this.resolve('surveyCards', { statusSelectorList: this.getStatusSelectorList() }).selectorValue;
+    return await this.getNativePage().locator(selector).count();
+  }
+
+  /**
+   * Reads every niq-text inside each survey card and classifies them by regex (status / date / responses);
+   * whatever is left is the survey name. No class selectors are used.
+   */
+  async getSurveyCards(): Promise<SurveyHomeCard[]> {
+    try {
+      const count = await this.getSurveyCardCount();
+      const statusRegex = this.getStatusRegex();
+      const dateRegex = this.getDateRegex();
+      const responsesRegex = this.getResponsesRegex();
+      const cards: SurveyHomeCard[] = [];
+
+      for (let index = 0; index < count; index++) {
+        const selector = this.resolve('surveyCardTexts', this.surveyCardReplacements(index)).selectorValue;
+        const texts = (await this.getNativePage().locator(selector).allInnerTexts()).map((text) => text.trim()).filter(Boolean);
+
+        const status = texts.find((text) => statusRegex.test(text)) ?? '';
+        const date = texts.find((text) => dateRegex.test(text)) ?? '';
+        const responses = texts.find((text) => responsesRegex.test(text)) ?? null;
+        const name = texts.find((text) => text !== status && text !== date && text !== responses) ?? '';
+
+        cards.push({ status, date, name, responses });
+      }
+      return cards;
+    } catch (error) {
+      throw new Error(`Failed to read the survey status cards: ${error instanceof Error ? error.message : error}`);
+    }
+  }
+
+  async getCredits(): Promise<SurveyHomeCredits> {
+    try {
+      const cardText = { text: this.getLocalizedText('surveyCreditsTitle') };
+      const card = this.element('creditsCard', cardText);
+      await this.waitUntilVisible(card, `"${cardText.text}" card`);
+
+      const remaining = ((await this.element('creditsRemaining', cardText).getText()) ?? '').trim();
+      const used = ((await this.element('creditsUsed', cardText).getText()) ?? '').trim();
+      const reset = ((await this.element('creditsReset', cardText).getText()) ?? '').trim();
+
+      const isProgressBarVisible = await this.element('creditsProgressBar', {
+        text: surveyHomeData.credits.progressBarAriaLabel,
+      }).isVisible(SMALL_TIMEOUT);
+
+      const upgradeButton = this.element('upgradePlanButton', { text: surveyHomeData.credits.upgradeButton });
+      const isUpgradePlanVisible = await upgradeButton.isVisible(SMALL_TIMEOUT);
+      let isUpgradePlanEnabled = false;
+      if (isUpgradePlanVisible) {
+        // niq-button exposes its disabled state through several attributes, so check all of them (same approach as the other page objects).
+        const ariaDisabled = await upgradeButton.getAttribute('aria-disabled');
+        const state = await upgradeButton.getAttribute('state');
+        const disabledAttr = await upgradeButton.getAttribute('disabled');
+        isUpgradePlanEnabled =
+          (await upgradeButton.isEnabled()) && ariaDisabled !== 'true' && state !== 'disabled' && disabledAttr === null;
+      }
+
+      return { remaining, used, reset, isProgressBarVisible, isUpgradePlanVisible, isUpgradePlanEnabled };
+    } catch (error) {
+      throw new Error(`Failed to read the Survey credits card: ${error instanceof Error ? error.message : error}`);
+    }
+  }
+
+  async isSectionTitleVisible(key: SurveyHomeSectionTitleKey): Promise<boolean> {
+    return await this.element('sectionTitle', { text: this.getLocalizedText(key) }).isVisible(ELEMENT_WAIT_TIMEOUT);
+  }
+
+  async isQuickTileVisible(n: number): Promise<boolean> {
+    return await this.element('quickTile', { text: n }).isVisible(ELEMENT_WAIT_TIMEOUT);
+  }
+
+  /** Full text content of quick tile N (data-testid='quick-survey-quick-N'): label + description + meta. */
+  async getQuickTileText(n: number): Promise<string> {
+    try {
+      const tile = this.element('quickTile', { text: n });
+      await this.waitUntilVisible(tile, `Quick survey tile quick-survey-quick-${n}`);
+      return ((await tile.getText()) ?? '').replace(/\s+/g, ' ').trim();
+    } catch (error) {
+      throw new Error(`Failed to read quick survey tile quick-survey-quick-${n}: ${error instanceof Error ? error.message : error}`);
+    }
+  }
+
+  async clickQuickTile(n: number): Promise<void> {
+    try {
+      const tile = this.element('quickTile', { text: n });
+      await this.waitUntilVisible(tile, `Quick survey tile quick-survey-quick-${n}`);
+      await tile.click();
+    } catch (error) {
+      throw new Error(`Failed to click quick survey tile quick-survey-quick-${n}: ${error instanceof Error ? error.message : error}`);
+    }
+  }
+
+  /** Help & learning card located by its image alt (= card title). */
+  async getHelpCard(title: string): Promise<SurveyHomeHelpCard> {
+    try {
+      const card = this.element('helpCardByImageAlt', { text: title });
+      await this.waitUntilVisible(card, `Help & learning card "${title}"`);
+      const isImageVisible = await this.element('helpCardImage', { text: title }).isVisible(SMALL_TIMEOUT);
+      const isTitleVisible = await this.element('helpCardTitle', { text: title }).isVisible(SMALL_TIMEOUT);
+      const text = ((await card.getText()) ?? '').replace(/\s+/g, ' ').trim();
+      return { isImageVisible, isTitleVisible, text };
+    } catch (error) {
+      throw new Error(`Failed to read Help & learning card "${title}": ${error instanceof Error ? error.message : error}`);
+    }
+  }
+
+  /** More from Survey card located by its exact title text. */
+  async getFeatureCard(title: string): Promise<SurveyHomeFeatureCard> {
+    try {
+      const card = this.element('featureCardByTitle', { text: title });
+      await this.waitUntilVisible(card, `More from Survey card "${title}"`);
+      const isTitleVisible = await this.element('featureCardTitle', { text: title }).isVisible(SMALL_TIMEOUT);
+      const text = ((await card.getText()) ?? '').replace(/\s+/g, ' ').trim();
+      return { isTitleVisible, text };
+    } catch (error) {
+      throw new Error(`Failed to read More from Survey card "${title}": ${error instanceof Error ? error.message : error}`);
+    }
+  }
+}
+
+function escapeRegExp(text: string): string {
+  return text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+}
+-----------------
+import { test } from '@playwright/test';
+import { BasePage } from '@gfk/gta';
+import { BasePageFactory, closeBrowserAndAttachVideo } from '../../utils/base-page-factory';
+import { SurveyHomePage } from '../../page-objects/survey/survey-home.page';
+import { StartFromScratchPage } from '../../page-objects/survey/start-from-scratch.page';
+import { MyAssetsPage } from '../../page-objects/common/my-assets.page';
+import { assertTrue } from '../../page-objects/common/assert-utils';
+import surveyHomeData from '../../test-data/survey-home-data.json';
+
+const MY_ASSETS_URL_PART = 'my-assets/survey';
+
+test.describe.serial('Survey Home', { tag: '@SurveyHome' }, () => {
+  let basePage: BasePage;
+  let homePage: SurveyHomePage;
+
+  test.afterAll(async ({}, testInfo) => {
+    if (basePage) {
+      await closeBrowserAndAttachVideo(basePage, testInfo, 'survey-home-video');
+    }
+  });
+
+  test('Setup: Should land on the survey home page with at least one survey', { tag: '@SurveyHomeSetup' }, async () => {
+    basePage = await BasePageFactory.createBasePage();
+    homePage = new SurveyHomePage(basePage);
+
+    await homePage.navigateToSurvey();
+    await homePage.waitForSurveysLoaded();
+
+    assertTrue(
+      !(await homePage.isNewUserLayout()),
+      `Survey home shows the new-user layout ("${homePage.getLocalizedText('welcomeStartTitle')}"): the test user needs at least 1 survey (Draft, In progress or Closed) for the @SurveyHome suite`
+    );
+  });
+
+  test('TC_HOME_01a: Welcome section shows the heading and 1-4 valid survey status cards', { tag: '@SurveyHomeWelcome' }, async () => {
+    const heading = homePage.getLocalizedText('surveysHeading');
+    const welcomeBack = homePage.getLocalizedText('welcomeBackTitle');
+    assertTrue(await homePage.isPageHeadingVisible(), `Page heading "${heading}" not visible on the survey home page`);
+    assertTrue(await homePage.isWelcomeBackTitleVisible(), `Welcome title "${welcomeBack}" not visible on the survey home page`);
+
+    const cards = await homePage.getSurveyCards();
+    assertTrue(
+      cards.length >= 1 && cards.length <= surveyHomeData.maxSurveyCards,
+      `Expected between 1 and ${surveyHomeData.maxSurveyCards} survey status cards, found ${cards.length}`
+    );
+
+    const statusLabels = homePage.getStatusLabels();
+    const dateRegex = homePage.getDateRegex();
+    const responsesRegex = homePage.getResponsesRegex();
+    const draftLabel = homePage.getDraftStatusLabel();
+
+    cards.forEach((card, index) => {
+      const cardLabel = `Survey card #${index + 1} (${JSON.stringify(card)})`;
+      assertTrue(
+        statusLabels.includes(card.status),
+        `${cardLabel}: status label not found or not one of ${statusLabels.map((label) => `"${label}"`).join(', ')}, got "${card.status}"`
+      );
+      assertTrue(dateRegex.test(card.date), `${cardLabel}: date text matching ${dateRegex} not found, got "${card.date}"`);
+      assertTrue(card.name.length > 0, `${cardLabel}: survey name not found (empty)`);
+
+      if (card.status === draftLabel) {
+        assertTrue(card.responses === null, `${cardLabel}: draft card should not show a responses text, got "${card.responses}"`);
+      } else {
+        assertTrue(
+          card.responses !== null && responsesRegex.test(card.responses),
+          `${cardLabel}: responses text matching ${responsesRegex} not found for a non-draft card, got "${card.responses}"`
+        );
+      }
+    });
+  });
+
+  test('TC_HOME_01b: Survey credits card shows remaining, used, reset date, progress bar and Upgrade plan', { tag: '@SurveyHomeCredits' }, async () => {
+    const expected = surveyHomeData.credits;
+    const credits = await homePage.getCredits();
+
+    assertTrue(credits.remaining === expected.remaining, `Credits remaining text "${expected.remaining}" not found, got "${credits.remaining}"`);
+    assertTrue(credits.used === expected.used, `Credits used text "${expected.used}" not found, got "${credits.used}"`);
+    assertTrue(credits.reset === expected.reset, `Credits reset text "${expected.reset}" not found, got "${credits.reset}"`);
+    assertTrue(credits.isProgressBarVisible, `Credits progress bar (role=progressbar, aria-label "${expected.progressBarAriaLabel}") not visible`);
+    assertTrue(credits.isUpgradePlanVisible, `"${expected.upgradeButton}" button not visible in the Survey credits card`);
+    assertTrue(credits.isUpgradePlanEnabled, `"${expected.upgradeButton}" button is visible but not enabled`);
+  });
+
+  test('TC_HOME_01c: "View all surveys" link is visible', { tag: '@SurveyHomeViewAll' }, async () => {
+    assertTrue(
+      await homePage.isViewAllSurveysVisible(),
+      `"${homePage.getLocalizedText('viewAllSurveysLink')}" link not visible on the survey home page`
+    );
+  });
+
+  test('TC_HOME_02a: Start a Quick Survey shows 3 tiles with title, description and meta', { tag: '@SurveyHomeQuickTiles' }, async () => {
+    assertTrue(
+      await homePage.isSectionTitleVisible('startQuickSurveyTitle'),
+      `Section title "${homePage.getLocalizedText('startQuickSurveyTitle')}" not visible`
+    );
+
+    for (const tile of surveyHomeData.quickTiles) {
+      const label = homePage.getLocalizedText(tile.labelKey);
+      assertTrue(await homePage.isQuickTileVisible(tile.index), `Quick survey tile [data-testid='quick-survey-quick-${tile.index}'] ("${label}") not visible`);
+
+      const text = await homePage.getQuickTileText(tile.index);
+      const tileLabel = `Tile quick-survey-quick-${tile.index}`;
+      assertTrue(text.includes(label), `${tileLabel}: title "${label}" not found in tile text "${text}"`);
+      assertTrue(text.includes(tile.description), `${tileLabel}: description "${tile.description}" not found in tile text "${text}"`);
+      assertTrue(text.includes(tile.meta), `${tileLabel}: meta "${tile.meta}" not found in tile text "${text}"`);
+    }
+  });
+
+  test('TC_HOME_02b: Build with Optiq and Start from scratch open the Product Offering modal; Import is only visible', { tag: '@SurveyHomeQuickTileClick' }, async () => {
+    const [optiqTile, scratchTile, importTile] = surveyHomeData.quickTiles;
+    const scratchPage = new StartFromScratchPage(basePage);
+
+    await homePage.clickQuickTile(optiqTile.index);
+    assertTrue(
+      await scratchPage.isProductOfferingModalVisible(),
+      `Product Offering modal not visible after clicking "${homePage.getLocalizedText(optiqTile.labelKey)}"`
+    );
+    await scratchPage.cancelProductOfferingModal();
+    assertTrue(!(await scratchPage.isProductOfferingModalVisible()), 'Product Offering modal still visible after clicking Cancel');
+
+    await homePage.navigateToSurvey();
+    await homePage.waitForSurveysLoaded();
+
+    await homePage.clickQuickTile(scratchTile.index);
+    assertTrue(
+      await scratchPage.isProductOfferingModalVisible(),
+      `Product Offering modal not visible after clicking "${homePage.getLocalizedText(scratchTile.labelKey)}"`
+    );
+    await scratchPage.cancelProductOfferingModal();
+
+    await homePage.navigateToSurvey();
+    await homePage.waitForSurveysLoaded();
+    assertTrue(
+      await homePage.isQuickTileVisible(importTile.index),
+      `Quick survey tile [data-testid='quick-survey-quick-${importTile.index}'] ("${homePage.getLocalizedText(importTile.labelKey)}") not visible`
+    );
+  });
+
+  test('TC_HOME_03: Help & learning shows the title and 4 cards with image, title and subtitle', { tag: '@SurveyHomeHelp' }, async () => {
+    assertTrue(
+      await homePage.isSectionTitleVisible('helpLearningTitle'),
+      `Section title "${homePage.getLocalizedText('helpLearningTitle')}" not visible`
+    );
+    assertTrue(surveyHomeData.helpCards.length === 4, `Expected 4 Help & learning cards in survey-home-data.json, got ${surveyHomeData.helpCards.length}`);
+
+    for (const expected of surveyHomeData.helpCards) {
+      const card = await homePage.getHelpCard(expected.title);
+      assertTrue(card.isImageVisible, `Help & learning card "${expected.title}": image with alt "${expected.title}" not visible`);
+      assertTrue(card.isTitleVisible, `Help & learning card "${expected.title}": title text not visible`);
+      assertTrue(
+        card.text.includes(expected.subtitle),
+        `Help & learning card "${expected.title}": subtitle "${expected.subtitle}" not found in card text "${card.text}"`
+      );
+    }
+  });
+
+  test('TC_HOME_04: More from Survey shows the title and 2 cards with title and description', { tag: '@SurveyHomeMore' }, async () => {
+    assertTrue(
+      await homePage.isSectionTitleVisible('moreFromSurveyTitle'),
+      `Section title "${homePage.getLocalizedText('moreFromSurveyTitle')}" not visible`
+    );
+    assertTrue(surveyHomeData.featureCards.length === 2, `Expected 2 More from Survey cards in survey-home-data.json, got ${surveyHomeData.featureCards.length}`);
+
+    for (const expected of surveyHomeData.featureCards) {
+      const card = await homePage.getFeatureCard(expected.title);
+      assertTrue(card.isTitleVisible, `More from Survey card "${expected.title}": title text not visible`);
+      assertTrue(
+        card.text.includes(expected.description),
+        `More from Survey card "${expected.title}": description "${expected.description}" not found in card text "${card.text}"`
+      );
+    }
+  });
+
+  test('TC_HOME_05: "View all surveys" navigates to My assets', { tag: '@SurveyHomeViewAllNavigation' }, async () => {
+    // openMyAssetsPage() owns the FMS toggle handling, navigates to /survey and clicks "View all surveys" itself.
+    const myAssetsPage = new MyAssetsPage(basePage);
+    await myAssetsPage.openMyAssetsPage();
+
+    const currentUrl = await homePage.getCurrentUrl();
+    assertTrue(
+      currentUrl.includes(MY_ASSETS_URL_PART),
+      `Expected URL to contain "${MY_ASSETS_URL_PART}" after clicking "${homePage.getLocalizedText('viewAllSurveysLink')}", got "${currentUrl}"`
+    );
+  });
+});
+----------------------
 # Survey Home page — automation investigation (read-only)
 
 Scope: route `/survey` (library route `''`, `pathMatch: 'full'`) → `SurveyHomepageComponent`.
@@ -216,3 +744,120 @@ Not translated (hard-coded English in template/constants): `" remaining"`, `" us
 - Survey cards depend on the logged-in user's assets (max 4, newest first). `Closed` status is currently never returned by the API, so only `Draft` / `In progress` cards can be expected live.
 - Existing-user vs new-user layout flips only on a successful empty response; a failed API call shows the "Welcome back" layout with an empty list.
 - Help / More cards open external URLs in a new tab (`window.open` with `noopener`) — use `context.waitForEvent('page')`.
+
+## Implementation log
+
+Rules applied: all changes inside `e2e/` only; locator rule = data-testid where it exists, otherwise exact text / role / img alt; **no CSS class selectors**; timeouts reused from `constants/timeout-constants.ts` (no new constants); existing specs / other screens' locators & page objects untouched (only `test-data/localization-data.json` gained new optional en-US keys).
+
+### a) Files created / changed
+
+| File | Change | Purpose |
+|---|---|---|
+| `e2e/locators/survey/survey-home.locator.json` | created | Component `surveyHomePage` locators (21 entries); top `comment` key: "No data-test-id exists yet except quick-survey-quick-N; text/role/alt fallbacks. Swap to data-test-id when added." |
+| `e2e/page-objects/survey/survey-home.page.ts` | created | `SurveyHomePage extends CommonPage` — `waitForSurveysLoaded()`, `isNewUserLayout()`, `isPageHeadingVisible()`, `isWelcomeBackTitleVisible()`, `isViewAllSurveysVisible()`, `clickViewAllSurveys()`, `getSurveyCardCount()`, `getSurveyCards()`, `getCredits()`, `isSectionTitleVisible()`, `isQuickTileVisible()`, `getQuickTileText()`, `clickQuickTile()`, `getHelpCard()`, `getFeatureCard()`, plus regex/label helpers (`getStatusLabels/Regex`, `getDateRegex`, `getResponsesRegex`, `getLocalizedText`) |
+| `e2e/test-data/survey-home-data.json` | created | Hard-coded (untranslated) English strings: credits, quick-tile descriptions/meta, 4 help cards, 2 feature cards, `maxSurveyCards`, `dateModifiedPrefix`, `responsesSuffix` |
+| `e2e/test-data/localization-data.json` | changed (en-US entry only) | New optional keys for translated labels (list in section e); other locales fall back to en-US via `?? DEFAULT_LOCALE` |
+| `e2e/tests/survey/survey-home.spec.ts` | created | `test.describe.serial('Survey Home', { tag: '@SurveyHome' })`, one browser, Setup + TC_HOME_01a…05 |
+| `e2e/investigation/SURVEY_HOME_INVESTIGATION.md` | changed | this log |
+
+Reused without changes: `StartFromScratchPage.isProductOfferingModalVisible()` / `cancelProductOfferingModal()` (Product Offering modal), `MyAssetsPage.openMyAssetsPage()` (FMS toggle + "View all surveys" click + grid wait), `BasePageFactory`, `closeBrowserAndAttachVideo`, `assertTrue`, `ResourceManager.getMultiDynamicResource` (used for every entry because several selectors repeat `${text}`; `getDynamicResource` only replaces the first occurrence).
+
+### b) Locator table (Element → strategy → key in `survey-home.locator.json`)
+
+Placeholders are filled at runtime from `localization-data.json` (translated) or `survey-home-data.json` (hard-coded). `niq-report-card:not(:has(niq-report-card))` = "innermost card" guard, because the page root and the welcome card are also `niq-report-card`s and would otherwise satisfy `:has()`. `niq-text:is(:text-is(X), :has(:text-is(X)))` is used instead of `niq-text:text-is(X)` because Playwright's `:text-is()` matches an element's *own* text nodes, and `niq-text` may wrap its projected text in an inner element.
+
+| Element | Strategy | Selector (resolved placeholders) | Key |
+|---|---|---|---|
+| Page heading "Surveys" | exact text on `niq-text` (first match) | `niq-text:is(:text-is("Surveys"), :has(:text-is("Surveys"))) >> nth=0` | `pageHeading` |
+| "Welcome back, let's catch up" | exact text on `niq-text` | same pattern, text = `welcomeBackTitle` | `welcomeBackTitle` |
+| "Welcome, let's get started" (empty state) | exact text on `niq-text` | same pattern, text = `welcomeStartTitle` | `welcomeStartTitle` |
+| "View all surveys" link | has-text on `niq-link` | `niq-link:has-text("View all surveys") >> nth=0` | `viewAllSurveysLink` |
+| Survey status cards (all) | innermost `niq-report-card` containing an exact status label | `niq-report-card:not(:has(niq-report-card)):has(:text-is("Draft"), :text-is("In progress"), :text-is("Closed"))` | `surveyCards` |
+| Survey card N | same + `nth` | `… >> nth=${index}` | `surveyCardByIndex` |
+| Survey card N texts (status / date / name / responses) | all `niq-text` inside card N, classified **in code** by regex (`^(Draft\|In progress\|Closed)$`, `^(Created\|Modified\|Published\|Closed) \d{2}/\d{2}$`, `^\d+/\d+ responses$`, remainder = name) | `… >> nth=${index} >> niq-text` | `surveyCardTexts` |
+| Survey credits card | innermost `niq-report-card` has-text (case-insensitive) | `niq-report-card:not(:has(niq-report-card)):has-text("Survey credits") >> nth=0` | `creditsCard` |
+| "120 remaining" | text regex inside credits card | `… >> :text-matches("[0-9]+ remaining")` | `creditsRemaining` |
+| "480/600 used" | text regex inside credits card | `… >> :text-matches("[0-9]+/[0-9]+ used")` | `creditsUsed` |
+| "Resets Jan 1" | text regex inside credits card | `… >> :text-matches("Resets .+")` | `creditsReset` |
+| Credits progress bar | role + aria-label | `role=progressbar[name="Survey credits used"]` | `creditsProgressBar` |
+| "Upgrade plan" button | has-text on `niq-button` | `niq-button:has-text("Upgrade plan") >> nth=0` | `upgradePlanButton` |
+| Section titles ("Start a Quick Survey", "Help & learning", "More from Survey") | exact text | `text="…" >> nth=0` | `sectionTitle` |
+| Quick tiles 1/2/3 | **data-testid** | `[data-testid='quick-survey-quick-${text}']` (`text` = 1 / 2 / 3) | `quickTile` |
+| Help card (by title) | innermost `niq-report-card` containing `img[alt=title]` | `niq-report-card:not(:has(niq-report-card)):has(img[alt="Get started with survey"]) >> nth=0` | `helpCardByImageAlt` |
+| Help card image | img alt inside the card | `… >> img[alt="…"]` | `helpCardImage` |
+| Help card title | exact text on `niq-text` inside the card | `… >> niq-text:is(:text-is("…"), :has(:text-is("…")))` | `helpCardTitle` |
+| Help card subtitle | **not a separate locator** — asserted via `contains` on the card's full text | — | (uses `helpCardByImageAlt`) |
+| More-from-Survey card (by title) | innermost `niq-report-card` containing exact title text | `niq-report-card:not(:has(niq-report-card)):has(:text-is("Survey report templates")) >> nth=0` | `featureCardByTitle` |
+| More card title | exact text on `niq-text` inside the card | `… >> niq-text:is(:text-is("…"), :has(:text-is("…")))` | `featureCardTitle` |
+| More card description | **not a separate locator** — asserted via `contains` on the card's full text | — | (uses `featureCardByTitle`) |
+| Loading shimmer | no locator — `waitForSurveysLoaded()` waits for `surveyCardByIndex(0)` **or** `welcomeStartTitle` (Playwright `locator.or()`, `ELEMENT_WAIT_TIMEOUT`) | — | — |
+| Product Offering modal / Cancel | reused from `select-panelist.locator.json` via `StartFromScratchPage` | `productOfferingModal`, `cancelDatasetButton` | (other component) |
+
+### c) Elements with NO data-test-id (candidates to request from dev) and why the fallback was used
+
+| Element (template location in `survey-homepage.component.html`) | Suggested id | Fallback used & risk |
+|---|---|---|
+| Page heading `niq-text.surveys-label` | `survey-home-title` | exact text — would also match any other `niq-text` whose text is exactly "Surveys" earlier in the DOM (none in the lib; host header unknown) |
+| Welcome titles `niq-text.welcome-title` (both branches) | `survey-home-welcome-back-title` / `survey-home-welcome-start-title` | exact text — safe, strings are unique |
+| `niq-link.view-all-link` | `survey-home-view-all-surveys` | has-text — safe |
+| Survey card `niq-report-card.survey-item` | `survey-home-survey-card-{{survey.id}}` | innermost card containing a status label — a survey **named** exactly "Draft"/"In progress"/"Closed" would be mis-classified (name becomes the next remaining text) |
+| Card status / date / name / responses `niq-text`s | `survey-home-survey-status-…`, `-date-…`, `-name-…`, `-responses-…` | regex classification over all `niq-text`s in the card; a survey name that itself matches the date or responses regex would be mis-classified |
+| Loading shimmer `div.survey-mod-shimmer-overlay` | `survey-home-surveys-loading` | no locator possible without class → wait for card-or-empty-state instead |
+| Credits card `niq-report-card.survey-credits-card` | `survey-home-credits-card` | has-text "Survey credits" — a survey whose name contains "survey credits" would come **earlier** in DOM and win `nth=0` |
+| `span.credits-remaining`, `span.credits-value`, `p.credits-reset` | `survey-home-credits-remaining` / `-used` / `-reset` | regex text — depends on the exact hard-coded English formats |
+| `div.credits-bar` | `survey-home-credits-bar` | already has `role="progressbar"` + `aria-label` → robust, kept as role locator |
+| `niq-button.upgrade-btn` | `survey-home-upgrade-plan` | has-text — safe |
+| Section titles `p.card-title` | `survey-home-quick-survey-title` / `-help-title` / `-more-title` | exact text — safe |
+| Quick tiles | **have** `data-testid="quick-survey-quick-N"` — but it is `data-testid`, not the repo's `data-test-id`; inner label/description/meta `niq-text`s have none → asserted via tile text `contains` | `quick-survey-quick-N-label` / `-description` / `-meta` |
+| Help cards `niq-report-card.help-item` + title/meta `niq-text`s | `survey-home-help-{{item.id}}`, `-title`, `-meta` | located through `img[alt=title]` (alt is bound to `item.title`); subtitle asserted by `contains` on card text |
+| More cards `niq-report-card.survey-feature-card` + title/description | `survey-home-feature-{{feature.id}}`, `-title`, `-description` | located by exact title text; description asserted by `contains` on card text |
+
+### d) Test list (`e2e/tests/survey/survey-home.spec.ts`, tag `@SurveyHome`, serial, one browser)
+
+| Test title | TC id | Asserts |
+|---|---|---|
+| Setup: Should land on the survey home page with at least one survey | Setup | `navigateToSurvey()` → `waitForSurveysLoaded()`; fails with "the test user needs at least 1 survey…" if the new-user layout ("Welcome, let's get started") is shown |
+| TC_HOME_01a: Welcome section shows the heading and 1-4 valid survey status cards | TC_HOME_01a | heading "Surveys" visible; "Welcome back, let's catch up" visible; 1 ≤ cards ≤ 4; per card: status ∈ {Draft, In progress, Closed}, date matches `^(Created\|Modified\|Published\|Closed) \d{2}/\d{2}$`, name non-empty, non-draft ⇒ responses matches `^\d+/\d+ responses$`, draft ⇒ no responses text. Names are not asserted; a Closed card is not required |
+| TC_HOME_01b: Survey credits card shows remaining, used, reset date, progress bar and Upgrade plan | TC_HOME_01b | `120 remaining`, `480/600 used`, `Resets Jan 1` (from `survey-home-data.json`), progress bar visible, "Upgrade plan" visible **and** enabled (not clicked) |
+| TC_HOME_01c: "View all surveys" link is visible | TC_HOME_01c | link visible |
+| TC_HOME_02a: Start a Quick Survey shows 3 tiles with title, description and meta | TC_HOME_02a | section title visible; tiles quick-1/2/3 visible; each tile text contains localized label + description + meta |
+| TC_HOME_02b: Build with Optiq and Start from scratch open the Product Offering modal; Import is only visible | TC_HOME_02b | click quick-1 → modal visible → Cancel → modal gone; `navigateToSurvey` → click quick-2 → modal visible (then cancelled and home reloaded so later tests start on the home page); quick-3 visible only |
+| TC_HOME_03: Help & learning shows the title and 4 cards with image, title and subtitle | TC_HOME_03 | section title visible; for each of the 4 cards: image (alt = title) visible, title visible, card text contains subtitle |
+| TC_HOME_04: More from Survey shows the title and 2 cards with title and description | TC_HOME_04 | section title visible; for each of the 2 cards: title visible, card text contains description |
+| TC_HOME_05: "View all surveys" navigates to My assets | TC_HOME_05 (last) | `MyAssetsPage.openMyAssetsPage()` (FMS toggle → `/survey` → click "View all surveys" → grid visible), then URL contains `my-assets/survey` |
+
+### e) Test data added
+
+`e2e/test-data/survey-home-data.json` (hard-coded English in the app, not translated):
+`maxSurveyCards` (4), `dateModifiedPrefix` ("Modified"), `responsesSuffix` ("responses"), `credits.{remaining, used, reset, progressBarAriaLabel, upgradeButton}`, `quickTiles[3].{index, labelKey, description, meta}`, `helpCards[4].{title, subtitle}`, `featureCards[2].{title, description}`.
+
+`e2e/test-data/localization-data.json` — new optional keys on the **en-US** entry only (translated in the app; other locales fall back to en-US):
+`surveysHeading`, `welcomeBackTitle`, `welcomeStartTitle`, `viewAllSurveysLink`, `surveyCreditsTitle`, `startQuickSurveyTitle`, `helpLearningTitle`, `moreFromSurveyTitle`, `buildWithOptiqLabel`, `startFromScratchLabel`, `importSurveyLabel`, `statusDraft`, `statusInProgress`, `statusClosed`, `dateCreatedPrefix`, `datePublishedPrefix`.
+
+Assumed / unmapped:
+- Quick-tile descriptions ("Describe your goal and Optiq will generate your survey", "Build your survey question by question", "Bring in a survey from another platform") and the Optiq/Scratch meta texts are **translation keys** in the app (`SURVEYMOD_OPTIQ_DESC`, `SURVEYMOD_START_SCRATCH_DESC`, `SURVEYMOD_IMPORT_DESC`, `SURVEYMOD_OPTIQ_META`, `SURVEYMOD_START_SCRATCH_BLANK`); their English values are not in this repo, so the strings supplied in the task were taken as-is and placed in `survey-home-data.json` as requested (they will only match in English).
+- Only `quick-3`'s meta (`docs, .xlsx, .csv`) is a true literal in the app.
+- "Modified" date prefix and "N/M responses" are literals in the app; "Created" / "Published" / "Closed" are translation keys → placed in localization data.
+- The Product Offering modal is identified by the existing `.ds-picker-container.ds-picker-type-selection` locator in `select-panelist.locator.json` (owned by another screen, not changed).
+- Nothing was executed (no tests, no terminal); selectors were validated against the template only.
+--------------------------------------------------------------------------------------------------------\
+Implementation complete — everything is inside e2e/, nothing executed, no libs//src/ edits.
+
+Files created / changed
+File	What
+survey-home.locator.json	New component surveyHomePage, 21 locators, top comment key as requested. Only quickTile uses data-testid; everything else is exact-text / has-text / role=progressbar[name=…] / img[alt=…]. No class selectors.
+survey-home.page.ts	SurveyHomePage extends CommonPage with waitForSurveysLoaded(), isNewUserLayout(), getSurveyCards() → `{status,date,name,responses
+survey-home-data.json	Hard-coded English: credits, quick-tile descriptions/meta, 4 help cards, 2 feature cards, maxSurveyCards, dateModifiedPrefix, responsesSuffix.
+localization-data.json	en-US entry only: 16 new optional keys (surveysHeading, welcomeBackTitle, statusDraft, … datePublishedPrefix); other locales fall back via ?? DEFAULT_LOCALE.
+survey-home.spec.ts	describe.serial @SurveyHome, one browser: Setup → TC_HOME_01a/01b/01c → 02a/02b → 03 → 04 → 05. Reuses StartFromScratchPage for the Product Offering modal and MyAssetsPage.openMyAssetsPage() for FMS + "View all surveys" in TC_05.
+SURVEY_HOME_INVESTIGATION.md	Appended Implementation log (a–e: files, locator table, no-test-id candidates, test list, test data/assumptions).
+Design notes worth knowing
+Survey/credits/help/more cards use niq-report-card:not(:has(niq-report-card)) as an "innermost card" guard, since the page root and welcome card are also niq-report-cards.
+I used niq-text:is(:text-is(X), :has(:text-is(X))) rather than niq-text:text-is(X) because Playwright's :text-is() matches an element's own text nodes; if niq-text wraps content in an inner element the plain form would silently miss.
+TC_HOME_02b cancels the second modal and reloads /survey so TC_03/04 start on the home page.
+Elements not locatable under the rules
+
+Loading shimmer — no id/text/role; waitForSurveysLoaded() instead waits for first survey card or the empty-state title (ELEMENT_WAIT_TIMEOUT).
+Help-card subtitle and More-card description — no standalone locator; asserted via contains on the card's full text.
+Browser tab title "Surveys" — not set in this repo; not asserted.
+Known soft spots (logged in section c): a survey named exactly "Draft"/"In progress"/"Closed" or containing "survey credits" would confuse the text-based card selectors — a reason to request the proposed survey-home-* ids from dev.
