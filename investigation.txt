@@ -1,144 +1,252 @@
-INCOFORGETECH+yogesh.upadhyay@ENCOPDBANLT0828 UCRT64 ~/projects/disc-fe-omni-survey-mod/e2e (feature/survey-home-automation)
-$ npx playwright test tests/survey/survey-home.spec.ts --project=chromium --workers=1
-◇ injected env (21) from .env // tip: ⌘ custom filepath { path: '/custom/path/.env' }
-isLambdaTest = false
-◇ injected env (0) from .env // tip: ⌘ multiple files { path: ['.env.local', '.env'] }
-Starting global setup...
-Old authentication state deleted.
-Logging in to https://si.connect.nielseniq.io/reportexperience-dev/...
-No auth state found - login required
-Starting login process...
-Checking for Terms & Conditions page...
-Terms page not shown or already accepted, continuing login...
-FMS toggle "Enable Survey Modernization in FMS" was OFF, turned ON successfully
-Login process completed successfully. Landed on https://si.connect.nielseniq.io/reportexperience-dev/survey
-Switching user language to en-US...
-Current language: 'English (United States)', expected: 'English (United States)'
-Already in en-US, skipping language switch
-User language set to en-US.
-Authentication successful. New auth state created.
-Global setup completed. Auth state saved.
-
-Running 13 tests using 1 worker
-
-◇ injected env (0) from .env // tip: ⌘ multiple files { path: ['.env.local', '.env'] }
-isLambdaTest = false
-  ✓   1 …with at least one survey @SurveyHome @SurveyHomeSetup (34.2s)
-Auth state loaded from storage/auth.json
-FMS toggle "Enable Survey Modernization in FMS" was OFF, turned ON successfully
-  ✓   2 …id survey status cards @SurveyHome @SurveyHomeWelcome (172ms)
-  ✓   3 …s bar and Upgrade plan @SurveyHome @SurveyHomeCredits (257ms)
-  ✓   4 …urveys" link is visible @SurveyHome @SurveyHomeViewAll (51ms)
-  ✓   5 …escription and meta @SurveyHome @SurveyHomeQuickTiles (342ms)
-  ✓   6 …is only visible @SurveyHome @SurveyHomeQuickTileClick (18.5s)
-  ✓   7 …image, title and subtitle @SurveyHome @SurveyHomeHelp (998ms)
-  ✓   8 …ith title and description @SurveyHome @SurveyHomeMore (210ms)
-  ✓   9 …rd opens Build Survey @SurveyHome @SurveyHomeDraftCard (6.9s)
-  ✓  10 …s Survey Results @SurveyHome @SurveyHomeInProgressCard (6.3s)
-  ✘  11 …ink in a new tab @SurveyHome @SurveyHomeExternalLinks (16.1s)
-  -  12 … a survey tile does nothing @SurveyHome @SurveyHomeImportTile
-  -  13 …vigates to My assets @SurveyHome @SurveyHomeViewAllNavigation
-
-
-  1) [chromium] › tests\survey\survey-home.spec.ts:205:3 › Survey Home › TC_HOME_08: Help & learning and More from Survey cards open the expected link in a new tab @SurveyHome @SurveyHomeExternalLinks 
-
-    Error: Help & learning card "Become a survey expert": new tab requested "https://assets-eur.mkt.dynamics.com/56e26d0d-2051-4c2f-af10-5fe41ed540ed/digitalassets/standaloneforms/36d71992-4d15-f011-998a-7c1e525f05ae?app-css-src=https://nielseniq.com/wp-content/themes/newco-base/dist/styles/app.css&ms-forms-js-src=https://nielseniq.com/wp-content/plugins/niq-msd-forms/build/ms_forms.js", expected it to contain "nielseniq.com/global/en/solutions/innovation"
-    expect(received).toBeTruthy()
-
-    Received: false
-
-       at ..\page-objects\common\assert-utils.ts:14
-
-      12 |  */
-      13 | export function assertTrue(result: boolean, message?: string): void {
-    > 14 |   assert(result).toBeTruthy(message);
-         |                  ^
-      15 | }
-      16 |
-        at GTAExpect.handleAssertionError (C:\Users\yogesh.upadhyay\projects\disc-fe-omni-survey-mod\e2e\node_modules\@gfk\gta\core\assertions.ts:245:11)
-        at GTAExpect.runExpect (C:\Users\yogesh.upadhyay\projects\disc-fe-omni-survey-mod\e2e\node_modules\@gfk\gta\core\assertions.ts:231:12)
-        at GTAExpect.toBeTruthy (C:\Users\yogesh.upadhyay\projects\disc-fe-omni-survey-mod\e2e\node_modules\@gfk\gta\core\assertions.ts:53:10)
-        at assertTrue (C:\Users\yogesh.upadhyay\projects\disc-fe-omni-survey-mod\e2e\page-objects\common\assert-utils.ts:14:18)
-        at C:\Users\yogesh.upadhyay\projects\disc-fe-omni-survey-mod\e2e\tests\survey\survey-home.spec.ts:215:7
-
-    attachment #1: screenshot (image/png) ────────────────────────────
-    test-results\survey-survey-home-Survey--8dd0f--expected-link-in-a-new-tab-chromium\test-failed-1.png
-    ──────────────────────────────────────────────────────────────────
-
-    Error Context: test-results\survey-survey-home-Survey--8dd0f--expected-link-in-a-new-tab-chromium\error-context.md
-
-    attachment #3: survey-home-video (video/webm) ────────────────────
-    test-results\survey-survey-home-Survey--8dd0f--expected-link-in-a-new-tab-chromium\attachments\survey-home-video-891dbb929c50106f3fd968d00cb9f73e4b2e25e7.webm
-    ──────────────────────────────────────────────────────────────────
-
-    Error Context: test-results\survey-survey-home-Survey--8dd0f--expected-link-in-a-new-tab-chromium\error-context.md
-
-    attachment #5: trace (application/zip) ───────────────────────────
-    test-results\survey-survey-home-Survey--8dd0f--expected-link-in-a-new-tab-chromium\trace.zip
-    Usage:
-
-        npx playwright show-trace test-results\survey-survey-home-Survey--8dd0f--expected-link-in-a-new-tab-chromium\trace.zip
-
-    ──────────────────────────────────────────────────────────────────
-
-  1 failed
-    [chromium] › tests\survey\survey-home.spec.ts:205:3 › Survey Home › TC_HOME_08: Help & learning and More from Survey cards open the expected link in a new tab @SurveyHome @SurveyHomeExternalLinks 
-  2 did not run
-  10 passed (2.7m)
-
---------------------------------------------------
-TC_HOME_08: Help & learning and More from Survey cards open the expected link in a new tab
-survey/survey-home.spec.ts:205
-16.1s
-chromiumSurveyHomeSurveyHomeExternalLinks
-serial
-Copy prompt
-Error: Help & learning card "Become a survey expert": new tab requested "https://assets-eur.mkt.dynamics.com/56e26d0d-2051-4c2f-af10-5fe41ed540ed/digitalassets/standaloneforms/36d71992-4d15-f011-998a-7c1e525f05ae?app-css-src=https://nielseniq.com/wp-content/themes/newco-base/dist/styles/app.css&ms-forms-js-src=https://nielseniq.com/wp-content/plugins/niq-msd-forms/build/ms_forms.js", expected it to contain "nielseniq.com/global/en/solutions/innovation"
-expect(received).toBeTruthy()
-
-Received: false
-
-   at ..\page-objects\common\assert-utils.ts:14
-
-  12 |  */
-  13 | export function assertTrue(result: boolean, message?: string): void {
-> 14 |   assert(result).toBeTruthy(message);
-     |                  ^
-  15 | }
-  16 |
-    at GTAExpect.handleAssertionError (C:\Users\yogesh.upadhyay\projects\disc-fe-omni-survey-mod\e2e\node_modules\@gfk\gta\core\assertions.ts:245:11)
-    at GTAExpect.runExpect (C:\Users\yogesh.upadhyay\projects\disc-fe-omni-survey-mod\e2e\node_modules\@gfk\gta\core\assertions.ts:231:12)
-    at GTAExpect.toBeTruthy (C:\Users\yogesh.upadhyay\projects\disc-fe-omni-survey-mod\e2e\node_modules\@gfk\gta\core\assertions.ts:53:10)
-    at assertTrue (C:\Users\yogesh.upadhyay\projects\disc-fe-omni-survey-mod\e2e\page-objects\common\assert-utils.ts:14:18)
-    at C:\Users\yogesh.upadhyay\projects\disc-fe-omni-survey-mod\e2e\tests\survey\survey-home.spec.ts:215:7
-Filter steps
-Before Hooks
-69ms
-Navigate si.connect.nielseniq.io/reportexperience-dev/survey— ../node_modules/@gfk/gta/core/web/webActions.ts:627
-1.8s
-Wait for selector locator('niq-report-card:not(:has(niq-report-card)):has(:text-matches("^(Draft|In progress|Closed)$"))').first().or(locator('niq-text:is(:text-is("Welcome, let\'s get started"), :has(:text-is("Welcome…— ../page-objects/survey/survey-home.page.ts:122
-3.5s
-Wait for selector locator('niq-report-card:not(:has(niq-report-card)):has(img[alt="Get started with survey"])').first()— ../node_modules/@gfk/gta/core/web/webElement.ts:587
-22ms
-Wait for event "page"— ../page-objects/survey/survey-home.page.ts:237
-2.1s
-Click locator('niq-report-card:not(:has(niq-report-card)):has(img[alt="Get started with survey"])').first()— ../node_modules/@gfk/gta/core/web/webElement.ts:71
-622ms
-Close page— ../page-objects/survey/survey-home.page.ts:256
-620ms
-Bring to front— ../page-objects/survey/survey-home.page.ts:258
-8ms
-Wait for selector locator('niq-report-card:not(:has(niq-report-card)):has(img[alt="Become a survey expert"])').first()— ../node_modules/@gfk/gta/core/web/webElement.ts:587
-45ms
-Wait for event "page"— ../page-objects/survey/survey-home.page.ts:237
-1.9s
-Click locator('niq-report-card:not(:has(niq-report-card)):has(img[alt="Become a survey expert"])').first()— ../node_modules/@gfk/gta/core/web/webElement.ts:71
-106ms
-Close page— ../page-objects/survey/survey-home.page.ts:256
-324ms
-Bring to front— ../page-objects/survey/survey-home.page.ts:258
-8ms
-After Hooks
-2.5s
-Worker Cleanup
-1ms
+Bangalore Leave Policy 
+2 
+ 
+ 
+ 
+ 
+ 
+ 
+Table of Contents 
+Objective ................................................................................................................................ 3 
+Policy Guidelines...................................................................................................................... 3 
+Leave Entitlement .................................................................................................................... 4 
+Earned Leave (EL) ................................................................................................................... 4 
+Sick Leave (SL): ...................................................................................................................... 6 
+Menstrual Leave (MenL) ........................................................................................................... 6 
+Maternity Leave (ML) ............................................................................................................... 6 
+Process for Application of ML.................................................................................................... 7 
+General Rules .......................................................................................................................... 7 
+Paternity Leave (PL) ................................................................................................................ 7 
+Leave credit or Advance leave .................................................................................................. 8 
+Compensatory Off (CO) ........................................................................................................... 8 
+Version Change History ............................................................................................................ 9 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+  
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+Bangalore Leave Policy 
+Objective 
+We believe everyone must take time off from work and spend time with family or just celebrate an 
+occasion. Hence all employees are entitled for leave every calendar year.  
+Policy Guidelines 
+• All leaves shall be granted at the convenience of the Immediate Reporting Manager, and nothing 
+shall limit the discretion of the Immediate Reporting Manager to refuse, revoke or curtail leave as the 
+exigencies of work may require. 
+• The leave policy and eligibility is applicable as per the employment service conditions. 
+• For the purpose of calculating leave accounts, Year shall mean calendar year commencing on 1st day of 
+January and ending on 31st day of December. 
+• For employees joining on or before the 15th of a month, that month’s earned leave will be credited. 
+However, for Employees who join after the 15th of a month, credit will be made starting from the next 
+month. No employee shall avail leave in excess of his / her eligibility. However, in extreme exigencies, 
+concerned Manager, at his/her discretion may sanction Emergency/ Extended Leave maximum up to 
+5days. Excessive 5 days would be treated as LOP. 
+• If employee avails leave without the approval of the Immediate Reporting Manager, such absence will 
+be treated as Unauthorized Absence (UA) and no salary will be paid for those days of absence. Further, 
+when an employee is on UA he / she will also be subject to appropriate disciplinary action as contained 
+in the Disciplinary Action Procedure. 
+• Employees who wish to avail Emergency Leave are required to inform / call up their Immediate 
+Reporting Manager at least 2 hours before commencement of their work without fail. In case an 
+employee is not able to call up due to sickness, emergency etc., it is mandatory that he / she ensures 
+that someone calls up his / her Immediate Reporting Manager on his / her behalf and the person calling 
+on behalf of the employee should mention employee’s Employee ID. Such leave will be sanctioned by 
+the Immediate Reporting Manager / Departmental Head. 
+• Requests for Earned Leave should be placed well in advance, and only on approval, employeescan proceed 
+on vacation. 
+3 
+Bangalore Leave Policy 
+• The payment of Leave Encashment will be subject to Income Tax Rules. Please note that such payment 
+shall be computed and realized only at the time of your separation from employment with the Company 
+• In the event, if an employee is on UA for three (3) consecutive days, he / she shall be liable for 
+termination without notice or salary in lieu thereof. Further he / she will also be subject to disciplinary 
+action as stipulated under the Disciplinary Action Procedure. 
+Leave Entitlement 
+Employees are eligible for the following types of leave: 
+➢ Earned Leave (EL) 
+➢ Sick Leave (SL) 
+➢ Menstrual Leave (MenL) 
+➢ Leave credit 
+➢ Maternity Leave (ML) 
+➢ Paternity Leave (PL) 
+Earned leave Sick Leave Menstrual Leave Leave credit 
+Maternity 
+Paternity 
+leave 
+18 
+12 
+12 
+5 
+leave 
+182 days 
+Earned Leave (EL) 
+5 days 
+• An employee is entitled to 18 earned leaves annually and 45 earned leaves can be carried forward 
+to the next year. 
+• Leave entitlement is for working days. Holidays and weekends are not included for the purposes of 
+calculating leave. 
+• EL will be credited in the I-ENGAGE on a monthly basis. 
+• Employees are expected to plan their annual vacation much in advance by informing their respective 
+Project Managers & apply for leave in advance. 
+4 
+Bangalore Leave Policy 
+1. The Project Manager or Functional Supervisor approves the leave. 
+2. Leave needs to be applied in I-ENGAGE and getting it approved by the concerned Project manager. 
+3. It is the responsibility of both the employee and his/her PM/Functional supervisor to make sure that 
+the leave is applied and tracked. 
+4. If an employee has no leave balance and goes on leave on Friday and Monday, then Saturday and 
+Sunday will also be counted as loss of pay. 
+5. Leave can be adjusted against notice period at the time of separation at the discretion of the company. 
+6. If an employee has no leave balance and goes on leave on Friday and Monday, then weekends and 
+national/regional holidays will also be counted as loss of pay. 
+7. Accumulation of EL 
+➢ The earned leaves would be credited monthly. 
+➢ The total leave accumulation can be maximum up to 45 days. Any leave accrued after 45 days will 
+lapse. 
+➢ Encashment is allowed only at the time of separation. Encashment is on Gross salary excluding 
+variables. The formula used is - (Number of accrued days * Gross salary excluding variable (i.e. 
+Basic + HRA+ Special Allowance)/30 days. (Typically will be adjusted against your notice period, 
+with the Manager’s approval). 
+➢ For the purposes of determining number of accrued days for encashment at the time of separation 
+the formula used will be: 
+I. 
+II. 
+Number of days carried forward at the beginning of the year in which the person is separating. 
+Prorated leave available minus utilized leave or one third of the pro-rated leave available 
+whichever is lower. 
+➢ The leave encashment will be sum of point (i) and (ii) provided it is not more than 45 days. 
+5 
+Bangalore Leave Policy 
+Sick Leave (SL): 
+1. An employee is entitled to 12 days of Sick Leave during the calendar year. 
+2. In a month, employee can avail for consecutive 2 SL's. Anyone availing more than 2 SLs has to take 
+approval from the business unit head and submit medical documents and reports to the HR team. Post 
+verification and confirmation from HR team, the exceptional case may be considered. 
+3. SL will not be granted in combination with any other type of leave. 
+4. Consecutive 3 or 4 days of sick leaves cannot be taken spreading over the end of the current month and 
+the beginning of next month. 
+5. SL is granted only in case of serious illness, contagious ailments, and temporary permanent or partial 
+disablement which incapacitates employees from coming to work and SL will be considered upon 
+receiving proper approval from the business unit head. 
+6. Sick Leave gets lapsed at the end of the year and cannot be carried forward. 
+Menstrual Leave (MenL) 
+• Applicable to all women employees 
+• Women employees may avail one day of menstrual Leave for the respective month only within that 
+same month 
+• Menstrual leave cannot be carried forward or extended to the subsequent month 
+• No medical certificate is required to avail one day of menstrual leave 
+• A minimum gap of 20 days must be maintained before availing the next month’s menstrual leave 
+• This leave cannot be encashed 
+Maternity Leave (ML) 
+1. Maternity Leave is a statutory leave. 
+2. Maternity leave is extended to you (if applicable) for 26 weeks in total. You may avail such leave only 
+from the time period starting from 8 weeks prior to childbirth. 
+3. All emoluments will be paid for the period of ML. 
+6 
+Bangalore Leave Policy 
+4. Un-availed ML cannot be adjusted against the EL balance of the employee or any 
+other leave. 
+5. Leave for illness arising out of pregnancy will be provided as per the statutory rules/laws. 
+6. For “Leave for Adoption” or “Leave for Medical Termination of Pregnancy”, rules as per the Maternity 
+Benefits Act, 1961, as amended from time to time, are applicable. In case of any further queries or 
+clarifications, please contact HR team. 
+Leave for miscarriage: In case of miscarriage, a woman shall, on production of such proof as may be 
+prescribed, be entitled to leave with wages at the rate of maternity benefit for a period of six weeks 
+immediately following the day of her miscarriage. For further information, please reach out to the HR team. 
+Process for Application of ML 
+• A written application for the ML, along with the doctor’s certificate should be submitted by the 
+Employee at least one month prior to start of maternity leave. 
+• This application should also mention the dates and duration of the leave period as well as the joining 
+date. The application should be forwarded to the HR team, which is available with the HR team. 
+General Rules 
+• While effort will be made by the Immediate Reporting Manager to accommodate every such 
+leave applied for, but in case of business exigencies the employee may be required to defer his/her 
+leave. 
+• In case of resignation from the Company, leave cannot be adjusted against the notice period, unless 
+otherwise approved by the Manager / Departmental Head. 
+• All leaves should be applied through the I-ENGAGE. 
+•  
+Paternity Leave (PL) 
+Paternity Leave is extended to you for 5 working days in total. You may avail such leaves within one month of 
+child birth. 
+7 
+Bangalore Leave Policy 
+Process- 
+• Employee would need to drop an email to HR team with the dates to avail leave. 
+• HR team may ask for required medical proofs before the employee avails for paternity leave. 
+Leave credit or Advance leave 
+An employee is eligible to take advance leave or use leave credits up to a maximum of 5 days. Any leave taken 
+beyond this limit will be considered as loss of pay. The leave credits utilized in advance will be adjusted against 
+future earned leave credits. 
+Compensatory Off (CO) 
+Employees may be assigned to work on weekends / holidays in case of business exigency from time to time. 
+They will be entitled to Compensatory off. 
+An employee working on any weekend/holiday is entitled to: 
+• Avail a substituted holiday on any other day (no extra wage). 
+• The Manager will have to send a mail to the HR Team approving the same. 
+• A CO has to be approved by the concerned Manager and should be sent to the HR team before the 20th of 
+every month to be taken into account. 
+o A CO needs to be exhausted within 45 days from the day of working. 
+o A CO can be combined with only maximum of 3 days and is to be approved by the Concerned Manager. 
+8 
+Bangalore Leave Policy 
+Version Change History 
+S. 
+No 
+VER. 
+NO 
+PREPARED 
+BY 
+REVIEWED 
+BY 
+REVISION 
+DATE 
+RELEASE 
+DATE 
+REASONS FOR NEW 
+RELEASE 
+1 
+1 
+Pulkit Gupta 
+Vibhanshu 
+Agnihotri 
+1-May-26 
+1-May-26 
+Change of Template 
+9 
+Bangalore Leave Policy 
+About Coforge 
+Coforge is a global digital services and solutions provider, that leverages 
+emerging technologies and deep domain expertise to deliver real-world 
+business impact for its clients.  
+A focus on select industries, a deep domain understanding of the 
+underlying processes of those industries and partnerships with leading 
+technology platforms, enables Coforge to be a trusted partner of its 
+clients in their transformation initiatives. Coforge leads with its Product 
+Engineering approach and leverages AI, Cloud, Data, Integration and 
+Automation technologies to transform businesses into intelligent, high 
+growth enterprises. Coforge has 30 global delivery centers and is present 
+in 23 countries.  
+Learn more at www.coforge.com  
+1
